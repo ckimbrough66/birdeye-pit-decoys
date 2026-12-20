@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Birdeye 24' Pit — Decoy Spread Planner</title>
-  <meta name="description" content="Interactive waterfowl decoy spread planner for the Birdeye, AR 24' Pit (168.4 yd OnX calibrated). Drag & drop decoys, share spreads, check live wind, and use offline." />
+  <title>Birdeye Pits — Duck &amp; Goose Decoy Planner</title>
+  <meta name="description" content="Interactive waterfowl decoy spread planner for the Birdeye, AR Duck Pit and Goose Pit. Swap pits, drag & drop decoys, share spreads, check live wind, and use offline." />
   <meta name="theme-color" content="#0b110e" id="meta-theme" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Birdeye Pit" />
+  <meta name="apple-mobile-web-app-title" content="Birdeye Pits" />
   <link rel="manifest" href="manifest.json" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="icon" type="image/png" href="icon-192.png" />
@@ -70,7 +70,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 10px 12px 8px;
+      padding: 9px 12px 7px;
       background: var(--surface);
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
@@ -116,6 +116,38 @@
       background: rgba(56, 189, 248, 0.16);
       border-color: rgba(56, 189, 248, 0.45);
       color: var(--sky);
+    }
+
+    /* Pit Swapper Strip */
+    .pit-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 7px 12px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .pit-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .pit-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(249, 115, 22, 0.25);
     }
 
     /* Main Scroll Area */
@@ -253,7 +285,7 @@
       color: var(--text);
       font-size: 11px;
       font-weight: 700;
-      padding: 5px 8px;
+      padding: 5px 7px;
       border-radius: 7px;
       cursor: pointer;
     }
@@ -291,12 +323,8 @@
       touch-action: none;
       cursor: crosshair;
     }
-    .decoy-node {
-      cursor: pointer;
-    }
-    .map-svg.editing .decoy-node {
-      cursor: grab;
-    }
+    .decoy-node { cursor: pointer; }
+    .map-svg.editing .decoy-node { cursor: grab; }
     .layer-strip {
       display: flex;
       gap: 5px;
@@ -617,8 +645,8 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <h1>Birdeye 24' Pit</h1>
-        <p id="top-sub">Birdeye, AR · St. Francis Basin</p>
+        <h1 id="top-title">Birdeye Duck Pit</h1>
+        <p id="top-sub">24' Levee Pit · Birdeye, AR</p>
       </div>
       <div class="top-actions">
         <button id="btn-share" type="button" class="pill-btn share-btn">Share</button>
@@ -626,6 +654,12 @@
         <button id="btn-night" type="button" class="pill-btn">RED</button>
       </div>
     </header>
+
+    <!-- Pit Swapper (Duck Pit <-> Goose Pit) -->
+    <div class="pit-switcher">
+      <button id="btn-pit-duck" type="button" class="pit-btn active">🦆 Duck Pit (Levee)</button>
+      <button id="btn-pit-goose" type="button" class="pit-btn">🪿 Goose Pit (Field)</button>
+    </div>
 
     <!-- Scrollable Main Content -->
     <main class="content">
@@ -654,9 +688,10 @@
               <button data-brush="move" type="button" class="brush-btn active">Drag</button>
               <button data-brush="duck" type="button" class="brush-btn">+Mallard</button>
               <button data-brush="sleeper" type="button" class="brush-btn">+Sleeper</button>
-              <button data-brush="motion" type="button" class="brush-btn">+Jerk</button>
-              <button data-brush="spinner" type="button" class="brush-btn">+Spin</button>
               <button data-brush="goose" type="button" class="brush-btn">+Speck</button>
+              <button data-brush="snow" type="button" class="brush-btn">+Snow</button>
+              <button data-brush="motion" type="button" class="brush-btn">+Motion</button>
+              <button data-brush="spinner" type="button" class="brush-btn">+Spin</button>
               <button data-brush="erase" type="button" class="brush-btn">Erase</button>
             </div>
             <div class="edit-hint">
@@ -683,8 +718,14 @@
                 <linearGradient id="field" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stop-color="#455650" /><stop offset="100%" stop-color="#37494b" />
                 </linearGradient>
+                <linearGradient id="gooseStubble" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#605b49" /><stop offset="55%" stop-color="#555243" /><stop offset="100%" stop-color="#4a4b3d" />
+                </linearGradient>
                 <pattern id="rows" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(17)">
                   <line x1="0" y1="0" x2="0" y2="10" stroke="#ffffff" stroke-opacity="0.065" stroke-width="0.9" />
+                </pattern>
+                <pattern id="rowsNS" width="9" height="9" patternUnits="userSpaceOnUse">
+                  <line x1="0" y1="0" x2="0" y2="9" stroke="#ffffff" stroke-opacity="0.06" stroke-width="0.85" />
                 </pattern>
                 <pattern id="timber" width="12" height="12" patternUnits="userSpaceOnUse">
                   <circle cx="4" cy="4" r="3.4" fill="#1b3421" opacity="0.88" />
@@ -702,7 +743,8 @@
                 </marker>
               </defs>
 
-              <g id="layer-terrain">
+              <!-- TERRAIN 1: DUCK PIT (Levee Elbow, 35.3858, -90.6459) -->
+              <g id="terrain-duck">
                 <rect x="0" y="0" width="760" height="520" fill="url(#westWater)" />
                 <rect x="0" y="0" width="165" height="404" fill="#525a52" />
                 <rect x="0" y="0" width="165" height="404" fill="url(#rows)" />
@@ -728,6 +770,30 @@
                 <polygon points="698,0 760,0 760,112 652,520 566,520" fill="url(#canalWater)" />
                 <polygon points="760,112 760,290 698,520 652,520" fill="#291f24" />
                 <polygon points="760,290 760,520 698,520" fill="#4e443f" />
+              </g>
+
+              <!-- TERRAIN 2: GOOSE PIT (Mid-Field E-W Pit, Cross County Ditch, 35.37369, -90.65083) -->
+              <g id="terrain-goose" style="display:none;">
+                <!-- Wide flat ag field -->
+                <rect x="0" y="0" width="760" height="520" fill="url(#gooseStubble)" />
+                <rect x="0" y="0" width="760" height="520" fill="url(#rowsNS)" />
+                <!-- Subtle greener winter-wheat / moist pockets south & north of pit -->
+                <ellipse cx="345" cy="365" rx="115" ry="72" fill="#465842" opacity="0.45" />
+                <ellipse cx="445" cy="115" rx="95" ry="60" fill="#475843" opacity="0.38" />
+                <!-- Subtle light soil / pit pad ring around mid-field goose pit -->
+                <ellipse cx="380" cy="260" rx="28" ry="34" fill="#6b6554" opacity="0.45" />
+                <!-- West field grassy turn-row / drainage edge (~155 yds W of pit) -->
+                <rect x="0" y="0" width="212" height="520" fill="#4c5244" />
+                <rect x="0" y="0" width="212" height="520" fill="url(#rowsNS)" />
+                <line x1="214" y1="0" x2="210" y2="520" stroke="#365938" stroke-width="14" />
+                <line x1="214" y1="0" x2="210" y2="520" stroke="#6d6858" stroke-width="3" opacity="0.6" />
+                <!-- East curving field edge + Cross County Ditch Timber (~150 yds E of pit) -->
+                <path d="M 605 0 C 578 95, 550 185, 536 260 C 522 338, 514 430, 502 520 L 760 520 L 760 0 Z" fill="#1e3c24" />
+                <path d="M 605 0 C 578 95, 550 185, 536 260 C 522 338, 514 430, 502 520 L 760 520 L 760 0 Z" fill="url(#timber)" />
+                <!-- Grassy berm strip along west side of east treeline -->
+                <path d="M 605 0 C 578 95, 550 185, 536 260 C 522 338, 514 430, 502 520" fill="none" stroke="#45613f" stroke-width="10" opacity="0.85" />
+                <!-- Cross County Ditch water channel behind timber -->
+                <path d="M 664 0 C 638 95, 610 185, 594 260 C 580 338, 570 430, 556 520 L 635 520 C 648 430, 658 338, 672 260 C 688 185, 714 95, 740 0 Z" fill="url(#canalWater)" />
               </g>
 
               <g id="layer-ranges"></g>
@@ -759,11 +825,11 @@
             <div id="sp-hole" class="spec-val"></div>
           </div>
           <div class="spec-box">
-            <div class="spec-lbl">24' Pit Lanes</div>
+            <div class="spec-lbl">Pit Lanes / Facing</div>
             <div id="sp-pit" class="spec-val"></div>
           </div>
           <div class="spec-box">
-            <div class="spec-lbl">Motion / Spinner</div>
+            <div class="spec-lbl">Motion / Flags</div>
             <div id="sp-motion" class="spec-val"></div>
           </div>
         </div>
@@ -774,7 +840,7 @@
           <p id="det-summary" class="sec-summary"></p>
           <ul id="det-bullets" class="checklist"></ul>
           <div class="sun-callout">
-            <strong>24' Pit Hide &amp; Sun Notes</strong>
+            <strong>Pit Hide &amp; Sun Notes</strong>
             <span id="det-sun"></span>
           </div>
         </div>
@@ -784,7 +850,7 @@
       <section id="tab-wind" class="tab-pane">
         <div class="weather-banner">
           <div>
-            <div class="sec-kicker">Birdeye, AR Live Conditions</div>
+            <div id="wx-kicker" class="sec-kicker">Birdeye, AR Live Conditions</div>
             <div id="wx-status" style="font-size:14px;font-weight:800;margin-top:2px;">Tap Refresh for live wind</div>
             <div id="wx-detail" style="font-size:11.5px;color:var(--muted);margin-top:2px;">Works 100% offline with manual/compass dial below</div>
           </div>
@@ -792,7 +858,7 @@
         </div>
 
         <div class="card card-pad">
-          <div class="sec-kicker">Wind Direction Matcher</div>
+          <div id="wind-pit-label" class="sec-kicker">Wind Matcher · Duck Pit</div>
           <h2 class="sec-title">Where is the wind blowing FROM?</h2>
           <p class="sec-summary">Tap a wind direction, or point the top of your phone into the wind and tap <strong>Use Compass</strong>.</p>
 
@@ -808,7 +874,7 @@
           </div>
           <div style="display:flex;gap:6px;margin-bottom:6px;">
             <button id="btn-calm-pick" type="button" class="btn-secondary" style="flex:1;">Calm / &lt; 5 mph</button>
-            <button id="btn-speck-pick" type="button" class="btn-secondary" style="flex:1;">Specks Working</button>
+            <button id="btn-special-pick" type="button" class="btn-secondary" style="flex:1;">Specks Working</button>
           </div>
 
           <div class="compass-box">
@@ -832,16 +898,16 @@
       <section id="tab-bag" class="tab-pane">
         <div class="install-tip">
           <strong>Save as an App on iPhone or Android:</strong><br/>
-          • <strong>iPhone (Safari):</strong> Tap the <strong>Share</strong> icon (square with arrow) → <strong>Add to Home Screen</strong>.<br/>
+          • <strong>iPhone (Safari):</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong>.<br/>
           • <strong>Android (Chrome):</strong> Tap <strong>⋮ Menu</strong> → <strong>Add to Home screen / Install app</strong>.<br/>
-          Once added, it works <strong>100% offline</strong> in the pit with zero bars.
+          Works <strong>100% offline</strong> in both pits with zero cell signal.
         </div>
 
         <div class="card card-pad">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <div>
               <div class="sec-kicker">Saved Locally on Phone</div>
-              <h2 class="sec-title" style="margin-bottom:0;">My Pit Decoy Bag</h2>
+              <h2 class="sec-title" style="margin-bottom:0;">My Decoy Trailer / Bag</h2>
             </div>
             <div id="bag-total" class="wind-tag">0 Decoys</div>
           </div>
@@ -849,7 +915,7 @@
         </div>
 
         <div class="card card-pad">
-          <div class="sec-kicker">Birdeye 24' Pit Journal</div>
+          <div class="sec-kicker">Birdeye Pits Journal</div>
           <h2 class="sec-title">Quick Morning Hunt Log</h2>
           <div class="form-grid">
             <div class="field">
@@ -858,16 +924,16 @@
             </div>
             <div class="field">
               <label for="log-birds">Birds Harvested</label>
-              <input id="log-birds" type="text" placeholder="e.g. 14 mallards, 4 specks" />
+              <input id="log-birds" type="text" placeholder="e.g. 12 specks, 6 mallards" />
             </div>
           </div>
           <div class="field" style="margin-bottom:8px;">
-            <label for="log-spread">Spread Used</label>
+            <label for="log-spread">Pit &amp; Spread Used</label>
             <select id="log-spread"></select>
           </div>
           <div class="field" style="margin-bottom:10px;">
-            <label for="log-notes">Notes (flight lines, flares, spinner)</label>
-            <textarea id="log-notes" rows="2" placeholder="Birds worked off east timber; killed spinners at 7:45..."></textarea>
+            <label for="log-notes">Notes (flight lines, flags, sun)</label>
+            <textarea id="log-notes" rows="2" placeholder="Specks came off Cross County Ditch; quiet clucks finished them..."></textarea>
           </div>
           <button id="btn-save-log" type="button" class="btn-primary">Save Hunt Entry</button>
           <div id="log-entries"></div>
@@ -895,40 +961,10 @@
   <div id="toast" class="toast"></div>
 
   <script>
-    // Register offline Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
-    }
-
-    // EXACT OnX Hunt Calibration: 177.2 px pit-to-timber = 168.4 yards
-    const PX_PER_YD = 177.2 / 168.4;
-    const VIEWS = {
-      spread: { x: 356, y: 215, w: 175, h: 145 },
-      box:    { x: 325, y: 192, w: 285, h: 230 },
-      full:   { x: 0,   y: 0,   w: 760, h: 520 }
-    };
-    const FIELD_BOUNDS = [[408, 224], [552, 260], [508, 405], [364, 362]];
-    const PIT = { x: 395, y: 275, angleDeg: 17.7 };
-    const TIMBER_POINT = { x: 572.2, y: 281 };
-
-    function clampToField(pt, margin = 7) {
-      let x = pt.x, y = pt.y;
-      for (let pass = 0; pass < 3; pass++) {
-        for (let i = 0; i < 4; i++) {
-          const [x1, y1] = FIELD_BOUNDS[i];
-          const [x2, y2] = FIELD_BOUNDS[(i + 1) % 4];
-          const ex = x2 - x1, ey = y2 - y1, len = Math.hypot(ex, ey);
-          const nx = -ey / len, ny = ex / len;
-          const dist = (x - x1) * nx + (y - y1) * ny;
-          if (dist < margin) {
-            x += nx * (margin - dist);
-            y += ny * (margin - dist);
-          }
-        }
-      }
-      return { ...pt, x, y };
     }
 
     function seeded(i) {
@@ -936,22 +972,34 @@
       return v - Math.floor(v);
     }
 
-    function cluster(cx, cy, count, rx, ry, type, off = 0) {
+    const DUCK_BOUNDS = [[408, 224], [552, 260], [508, 405], [364, 362]];
+    function clampToDuckField(pt, margin = 7) {
+      let x = pt.x, y = pt.y;
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < 4; i++) {
+          const [x1, y1] = DUCK_BOUNDS[i];
+          const [x2, y2] = DUCK_BOUNDS[(i + 1) % 4];
+          const ex = x2 - x1, ey = y2 - y1, len = Math.hypot(ex, ey);
+          const nx = -ey / len, ny = ex / len;
+          const dist = (x - x1) * nx + (y - y1) * ny;
+          if (dist < margin) { x += nx * (margin - dist); y += ny * (margin - dist); }
+        }
+      }
+      return { ...pt, x, y };
+    }
+
+    function cluster(cx, cy, count, rx, ry, type, off = 0, clampDuck = false) {
       const out = [];
       for (let i = 0; i < count; i++) {
         const a = (i / count) * Math.PI * 2 + seeded(i + off) * 0.9;
         const r = 0.22 + 0.78 * Math.sqrt(seeded(i * 3 + off + 7));
-        out.push(clampToField({
-          x: cx + Math.cos(a) * rx * r,
-          y: cy + Math.sin(a) * ry * r,
-          type,
-          jitter: (seeded(i * 5 + off) - 0.5) * 24
-        }, 7));
+        const p = { x: cx + Math.cos(a) * rx * r, y: cy + Math.sin(a) * ry * r, type, jitter: (seeded(i * 5 + off) - 0.5) * 24 };
+        out.push(clampDuck ? clampToDuckField(p, 7) : p);
       }
       return out;
     }
 
-    function trail(points, count, spread, type, off = 100) {
+    function trail(points, count, spread, type, off = 100, clampDuck = false) {
       const out = [];
       for (let i = 0; i < count; i++) {
         const t = count === 1 ? 0.5 : i / (count - 1);
@@ -960,275 +1008,549 @@
         const frac = seg - idx;
         const x0 = points[idx][0] + (points[idx + 1][0] - points[idx][0]) * frac;
         const y0 = points[idx][1] + (points[idx + 1][1] - points[idx][1]) * frac;
-        out.push(clampToField({
-          x: x0 + (seeded(i * 7 + off) - 0.5) * spread,
-          y: y0 + (seeded(i * 11 + off) - 0.5) * spread,
-          type,
-          jitter: (seeded(i * 13 + off) - 0.5) * 26
-        }, 7));
+        const p = { x: x0 + (seeded(i * 7 + off) - 0.5) * spread, y: y0 + (seeded(i * 11 + off) - 0.5) * spread, type, jitter: (seeded(i * 13 + off) - 0.5) * 26 };
+        out.push(clampDuck ? clampToDuckField(p, 7) : p);
       }
       return out;
     }
 
-    function ptInField(x, y, type, jitter = 0) {
-      return clampToField({ x, y, type, jitter }, 7);
+    function pt(x, y, type, jitter = 0, clampDuck = false) {
+      const p = { x, y, type, jitter };
+      return clampDuck ? clampToDuckField(p, 7) : p;
     }
 
-    const SCENARIOS = [
-      {
-        id: 'nw',
-        short: 'N / NW Wind',
-        kicker: 'Cold Front · N / NNW Wind',
-        title: 'Field J-Hook — Cold Front Classic',
-        windLabel: 'NNW → SSE',
-        windBlowDeg: 70,
-        shootDirDeg: 26,
-        count: '4–5 doz Ducks',
-        hole: '22–32 yds ESE (30y wide)',
-        pit: "All 24' · S end 1st crack",
-        motion: 'Jerk @ 32y · Spinner SE tail',
-        killHole: { x: 420, y: 287, rx: 16, ry: 11, rot: 18, label: 'Kill Hole (22–32y)' },
-        summary: "Highest-percentage cold-front spread in front of your pit. Wind quarters off the north end of your 24' pit while a 75–80 yd SE tail pulls ducks off the east timberline straight upwind.",
-        bullets: [
-          'Anchor 12–14 calm sleepers upwind 20–42 yds N/NE of the pit along the NW levee edge.',
-          'Run a bright drake mallard & pintail J-tail from 40 out to 75–80 yds SE—do not push past 85 yds.',
-          "Hold a 25–30 yd wide pocket at 22–32 yds ESE so every shooter across all 24' has clean lanes.",
-          'Tuck 6 confidence birds 30–38 yds SSE to frame the downwind lip.'
+    // ==================== PIT DEFINITIONS ====================
+    const PITS = {
+      duck: {
+        id: 'duck',
+        name: 'Birdeye Duck Pit',
+        sub: "24' Levee Pit · Birdeye, AR",
+        lat: 35.3858,
+        lon: -90.6459,
+        pxPerYd: 177.2 / 168.4, // Exact OnX calibration
+        pit: { x: 395, y: 275, angleDeg: 17.7, lenYds: 8, label: "24' PIT", labelSide: 'left' },
+        views: {
+          spread: { x: 356, y: 215, w: 175, h: 145 },
+          box:    { x: 325, y: 192, w: 285, h: 230 },
+          full:   { x: 0,   y: 0,   w: 760, h: 520 }
+        },
+        specialBtnLabel: 'Specks Working',
+        terrainLabels: [
+          { x: 576, y: 222, text: 'East Timber', views: ['box', 'full'] },
+          { x: 354, y: 222, text: 'NW Slough', views: ['box', 'full'] }
         ],
-        sun: "Dec sunrise (119° ESE) clears the 210 ft east trees ~25 mins after light. Keep 24' pit lids pulled tight until the shot call; kill spinners in bright sun.",
-        decoys: [
-          ...trail([[406, 251], [422, 255], [438, 261]], 12, 8, 'sleeper', 1),
-          ...trail([[441, 270], [450, 294], [456, 316], [460, 336]], 20, 11, 'duck', 30),
-          ...cluster(405, 310, 6, 9, 7, 'duck', 65),
-          ptInField(426, 293, 'motion', -6),
-          ptInField(434, 298, 'motion', 8),
-          ptInField(454, 322, 'spinner', 0)
-        ],
-        flights: [
-          'M 545 280 C 515 322, 490 365, 456 355 C 438 350, 428 318, 421 291',
-          'M 505 395 C 470 375, 442 336, 423 294'
+        scenarios: [
+          {
+            id: 'nw',
+            short: 'N / NW Wind',
+            kicker: 'Duck Pit · Cold Front (N / NNW Wind)',
+            title: 'Field J-Hook — Cold Front Classic',
+            windLabel: 'NNW → SSE',
+            windBlowDeg: 70,
+            shootDirDeg: 26,
+            count: '4–5 doz Ducks',
+            hole: '22–32 yds ESE (30y wide)',
+            pit: "All 24' · S end 1st crack",
+            motion: 'Jerk @ 32y · Spinner SE tail',
+            killHole: { x: 420, y: 287, rx: 16, ry: 11, rot: 18, label: 'Kill Hole (22–32y)' },
+            summary: "Highest-percentage cold-front spread in front of your duck pit. Wind quarters off the north end of your 24' pit while a 75–80 yd SE tail pulls ducks off the east timberline straight upwind.",
+            bullets: [
+              'Anchor 12–14 calm sleepers upwind 20–42 yds N/NE of the pit along the NW levee edge.',
+              'Run a bright drake mallard & pintail J-tail from 40 out to 75–80 yds SE—do not push past 85 yds.',
+              "Hold a 25–30 yd wide pocket at 22–32 yds ESE so every shooter across all 24' has clean lanes.",
+              'Tuck 6 confidence birds 30–38 yds SSE to frame the downwind lip.'
+            ],
+            sun: "Dec sunrise (119° ESE) clears the 210 ft east trees ~25 mins after light. Keep 24' pit lids pulled tight until the shot call; kill spinners in bright sun.",
+            decoys: [
+              ...trail([[406, 251], [422, 255], [438, 261]], 12, 8, 'sleeper', 1, true),
+              ...trail([[441, 270], [450, 294], [456, 316], [460, 336]], 20, 11, 'duck', 30, true),
+              ...cluster(405, 310, 6, 9, 7, 'duck', 65, true),
+              pt(426, 293, 'motion', -6, true),
+              pt(434, 298, 'motion', 8, true),
+              pt(454, 322, 'spinner', 0, true)
+            ],
+            flights: [
+              'M 545 280 C 515 322, 490 365, 456 355 C 438 350, 428 318, 421 291',
+              'M 505 395 C 470 375, 442 336, 423 294'
+            ]
+          },
+          {
+            id: 'sw',
+            short: 'S / SW Wind',
+            kicker: 'Duck Pit · Warm Front (S / SSW Wind)',
+            title: 'Reverse-J NE Pocket',
+            windLabel: 'SSW → NNE',
+            windBlowDeg: 292,
+            shootDirDeg: -10,
+            count: '3–4 doz Ducks',
+            hole: '22–32 yds ENE (30y wide)',
+            pit: "All 24' · N end 1st crack",
+            motion: 'Jerk @ 32y · Spinner NE tail',
+            killHole: { x: 423, y: 270, rx: 16, ry: 11, rot: -12, label: 'Kill Hole (22–32y)' },
+            summary: "Wind quarters off the south end of your 24' pit. Stack a dense blocker raft 25–45 yds SSE and angle an 80-yd visibility tail toward the NE field.",
+            bullets: [
+              'Pack 14–16 sleepers tight at 25–45 yds SSE to block short-stopping behind your south-end shooters.',
+              'Stretch an 80-yd visibility tail ENE toward the NE field to pull east-timber traffic.',
+              "Leave a wide 25–30 yd pocket at 22–32 yds ENE so flocks glide SSW across all 24' of guns.",
+              'Set 4 sleepers at 28 yds NNE to anchor the upper edge.'
+            ],
+            sun: 'Facing ENE puts the 119° ESE sunrise off your right shoulder—cleanest visibility on bright mornings.',
+            decoys: [
+              ...cluster(412, 310, 14, 13, 10, 'sleeper', 101, true),
+              ...trail([[430, 304], [448, 293], [464, 281], [478, 270]], 18, 10, 'duck', 130, true),
+              ...cluster(412, 249, 4, 6, 4.5, 'sleeper', 165, true),
+              pt(428, 273, 'motion', 8, true),
+              pt(436, 268, 'motion', -6, true),
+              pt(472, 275, 'spinner', 0, true)
+            ],
+            flights: [
+              'M 545 235 C 510 234, 470 236, 444 252 C 434 258, 428 263, 424 268',
+              'M 465 198 C 454 222, 440 245, 426 266'
+            ]
+          },
+          {
+            id: 'w',
+            short: 'W / WNW Wind',
+            kicker: 'Duck Pit · Wind Dead at Back (W / WNW)',
+            title: 'Classic Horseshoe / U-Spread',
+            windLabel: 'WNW → ESE',
+            windBlowDeg: 18,
+            shootDirDeg: 18,
+            count: '4–5 doz Ducks',
+            hole: '22–34 yds ESE (34y funnel)',
+            pit: "Balanced across all 24'",
+            motion: '2 Jerk decoys @ 32–40y center',
+            killHole: { x: 423, y: 284, rx: 18, ry: 12, rot: 18, label: 'Funnel (22–34y)' },
+            summary: "Textbook 24' pit setup with wind dead at your back. Ducks drop over the east timber and lock straight WNW right down the center funnel.",
+            bullets: [
+              'Build two symmetrical wings from 20 out to 70–75 yds ESE holding a wide 30–34 yd center funnel.',
+              'Keep inner shoulders tighter (20–30 yds) and outer tips sparser (55–75 yds) to draw flocks deep.',
+              'Run a jerk-rig pair dead center at 33–41 yds to lock birds onto water ripples.',
+              'Hold fire at 50 yds—on a west wind they will backpedal right into 22 yards.'
+            ],
+            sun: 'Facing straight ESE looks into sunrise after the 25-min tree shadow ends—keep lids tight and wear dark face masks.',
+            decoys: [
+              ...trail([[412, 256], [434, 262], [454, 268], [472, 274]], 15, 8, 'duck', 201, true),
+              ...trail([[406, 302], [426, 311], [446, 321], [462, 330]], 15, 9, 'duck', 230, true),
+              ...cluster(410, 262, 5, 6, 4.5, 'sleeper', 260, true),
+              ...cluster(405, 298, 5, 6, 4.5, 'sleeper', 275, true),
+              pt(428, 286, 'motion', -5, true),
+              pt(437, 289, 'motion', 7, true)
+            ],
+            flights: [
+              'M 555 312 C 515 308, 474 300, 428 286',
+              'M 535 362 C 495 338, 464 306, 428 288'
+            ]
+          },
+          {
+            id: 'ene',
+            short: 'E / ENE Wind',
+            kicker: 'Duck Pit · Wind in Face (Fixed Pit)',
+            title: 'South-Flank Crossing (ENE Wind)',
+            windLabel: 'ENE → WSW',
+            windBlowDeg: 158,
+            shootDirDeg: 47,
+            count: '3–4 doz Ducks',
+            hole: '24–34 yds SE (crossing)',
+            pit: 'South & center hottest',
+            motion: 'Jerk @ 32–38y · No spinner',
+            killHole: { x: 417, y: 299, rx: 16, ry: 11, rot: -18, label: 'S-Flank (24–34y)' },
+            summary: 'On an ENE wind into your fixed pit, block the overhead straight-in lane with a dense E/NE mass and push birds into a clean South-Flank crossing hole.',
+            bullets: [
+              'Pack 18–22 tight blocker decoys 28–60 yds E/NE so birds cannot land over your pit lids.',
+              'Set a 12-bird guide wing 45–75 yds SE to frame a 26–34 yd crossing pocket on your right flank.',
+              'Birds swing south of the spread and cross SW→ENE right across your south/center guns.',
+              "Put primary callers on the south end of the 24' pit."
+            ],
+            sun: "Flocks circle behind the curved levee on east winds—brush the BACK lip of the 24' pit flush into levee grass.",
+            decoys: [
+              ...cluster(442, 270, 18, 17, 10, 'duck', 301, true),
+              ...trail([[414, 254], [436, 258]], 6, 6, 'sleeper', 325, true),
+              ...trail([[434, 322], [449, 333], [460, 342]], 12, 9, 'duck', 340, true),
+              pt(421, 302, 'motion', -6, true),
+              pt(429, 297, 'motion', 8, true)
+            ],
+            flights: [
+              'M 358 375 C 380 355, 400 330, 416 302',
+              'M 412 390 C 418 360, 420 330, 418 304'
+            ]
+          },
+          {
+            id: 'ese',
+            short: 'E / ESE Wind',
+            kicker: 'Duck Pit · Wind in Face (Fixed Pit)',
+            title: 'North-Flank Crossing (ESE Wind)',
+            windLabel: 'ESE → WNW',
+            windBlowDeg: 204,
+            shootDirDeg: -16,
+            count: '3–4 doz Ducks',
+            hole: '22–32 yds ENE (crossing)',
+            pit: 'North & center hottest',
+            motion: 'Jerk @ 30–38y · No spinner',
+            killHole: { x: 421, y: 267, rx: 16, ry: 11, rot: 16, label: 'N-Flank (22–32y)' },
+            summary: 'When an easterly wind shifts slightly south of east (ESE), pack the E/SE blocker wall tight and open a crisp North-Flank crossing hole off the north end of your pit.',
+            bullets: [
+              'Pack 18–22 tight blocker decoys 28–60 yds E/SE to kill straight-in overhead flares.',
+              'Run a 12-bird outer guide wing 45–75 yds NE/ENE to frame a 22–32 yd left-flank pocket.',
+              'Ducks swing around the north edge and cross NW→ESE across north/center guns.',
+              'Keep north-end shooters ready for first crack past the NW levee corner.'
+            ],
+            sun: 'Looking slightly NE keeps glare off your right shoulder; keep pit lids closed while birds swing behind the north levee.',
+            decoys: [
+              ...cluster(436, 308, 18, 17, 11, 'duck', 351, true),
+              ...trail([[408, 314], [432, 324]], 6, 6, 'sleeper', 375, true),
+              ...trail([[444, 262], [460, 267], [474, 272]], 12, 8, 'duck', 390, true),
+              pt(426, 268, 'motion', 6, true),
+              pt(434, 271, 'motion', -8, true)
+            ],
+            flights: [
+              'M 378 205 C 398 225, 412 246, 420 264',
+              'M 432 202 C 428 226, 425 246, 422 263'
+            ]
+          },
+          {
+            id: 'calm',
+            short: 'Calm / 36°F',
+            kicker: 'Duck Pit · Bluebird Calm (< 5 mph)',
+            title: 'Minimalist Finesse (Zero Spinners)',
+            windLabel: 'Calm < 5 mph',
+            windBlowDeg: 45,
+            shootDirDeg: 18,
+            count: '12–16 Mallards',
+            hole: '22–36 yds (35y+ open)',
+            pit: 'Keep unused slots CLOSED',
+            motion: 'Jerk cord ONLY (NO spinners)',
+            killHole: { x: 424, y: 284, rx: 19, ry: 14, rot: 14, label: 'Open Hole (22–36y)' },
+            summary: 'Built for crisp 36°F sunny bluebird mornings. On glassy water, big static spreads look like plastic—run 13 realistic mallards within 25–58 yds and sell it with gentle ripples.',
+            bullets: [
+              'Set 3 separated mated pairs (drake + hen 2–3 ft apart at 33–57 yds) plus ONE tight 5-sleeper knot at 26 yds NNE.',
+              'STRICTLY ZERO spinning wings—bright sun off flashing wings flares late-season mallards from 200 yds.',
+              'Pull jerk cord in gentle 2-sec bursts ONLY when birds swing wide.',
+              'Call soft and sparse (single quacks & quiet feed chatter).'
+            ],
+            sun: "A 24' open pit looks like a black bar from overhead in bright sun. Keep roll-tops/lids shut over every unused hole and stay motionless.",
+            decoys: [
+              ...cluster(412, 254, 5, 6.5, 4.5, 'sleeper', 501, true),
+              pt(446, 268, 'duck', 35, true),
+              pt(451, 271, 'duck', -40, true),
+              pt(444, 310, 'duck', 110, true),
+              pt(449, 313, 'duck', 70, true),
+              pt(406, 308, 'sleeper', -25, true),
+              pt(411, 305, 'sleeper', 15, true),
+              pt(422, 285, 'motion', -20, true),
+              pt(430, 282, 'motion', 55, true)
+            ],
+            flights: [
+              'M 525 255 C 495 278, 470 315, 444 308 C 434 304, 428 293, 425 286',
+              'M 490 365 C 460 345, 442 315, 427 288'
+            ]
+          },
+          {
+            id: 'specks',
+            short: 'Ducks + Specks',
+            kicker: 'Duck Pit · Cold Front Combo',
+            title: 'Dual-Zone Mallard & Speck Spread',
+            windLabel: 'NNW → SSE',
+            windBlowDeg: 70,
+            shootDirDeg: 32,
+            count: '3–4 doz Ducks + 16–20 Specks',
+            hole: '24–35 yds (18–20y gap)',
+            pit: 'N end specks · Center/S ducks',
+            motion: 'Jerk rig · Spinners OFF',
+            killHole: { x: 422, y: 293, rx: 17, ry: 11, rot: 16, label: 'Duck Hole (24–35y)' },
+            summary: 'Separate 16–20 specks upwind at 25–52 yds along the NW upwind edge, leaving a clean 18–20 yd water buffer above your 30-yd mallard kill hole.',
+            bullets: [
+              'Stage 16–20 speck floaters/full-bodies UPWIND 25–52 yds N/NE along the NW upwind edge—never mix geese in the duck pocket.',
+              'Hold a clean 18–20 yd empty water gap between the specks and your duck J-hook below.',
+              'Run 3–4 doz mallards/pintails from 32 to 80 yds SE/S to pull east-timber traffic.',
+              'Keep spinning wings OFF whenever specks are flying—they flare hard off flashing wings.'
+            ],
+            sun: "Circling specks inspect straight down into a 24' pit. Brush your roof seamless with the levee grass and keep heads below the rim.",
+            decoys: [
+              ...cluster(416, 248, 10, 13, 6, 'goose', 601, true),
+              ...cluster(442, 256, 6, 9.5, 5.5, 'goose', 615, true),
+              ...trail([[444, 286], [454, 310], [462, 334], [460, 350]], 18, 10, 'duck', 630, true),
+              ...cluster(428, 326, 8, 11, 7.5, 'duck', 660, true),
+              ...cluster(406, 314, 6, 8.5, 6.5, 'sleeper', 680, true),
+              pt(428, 298, 'motion', -8, true),
+              pt(436, 302, 'motion', 6, true)
+            ],
+            flights: [
+              'M 525 358 C 490 370, 446 355, 425 297',
+              'M 500 208 C 480 232, 460 250, 434 262'
+            ]
+          }
         ]
       },
-      {
-        id: 'sw',
-        short: 'S / SW Wind',
-        kicker: 'Warm Front · S / SSW Wind',
-        title: 'Reverse-J NE Pocket',
-        windLabel: 'SSW → NNE',
-        windBlowDeg: 292,
-        shootDirDeg: -10,
-        count: '3–4 doz Ducks',
-        hole: '22–32 yds ENE (30y wide)',
-        pit: "All 24' · N end 1st crack",
-        motion: 'Jerk @ 32y · Spinner NE tail',
-        killHole: { x: 423, y: 270, rx: 16, ry: 11, rot: -12, label: 'Kill Hole (22–32y)' },
-        summary: "Wind quarters off the south end of your 24' pit. Stack a dense blocker raft 25–45 yds SSE and angle an 80-yd visibility tail toward the NE field.",
-        bullets: [
-          'Pack 14–16 sleepers tight at 25–45 yds SSE to block short-stopping behind your south-end shooters.',
-          'Stretch an 80-yd visibility tail ENE toward the NE field to pull east-timber traffic.',
-          "Leave a wide 25–30 yd pocket at 22–32 yds ENE so flocks glide SSW across all 24' of guns.",
-          'Set 4 sleepers at 28 yds NNE to anchor the upper edge.'
+
+      // ==================== GOOSE PIT (35.37369, -90.65083) ====================
+      goose: {
+        id: 'goose',
+        name: 'Birdeye Goose Pit',
+        sub: 'Mid-Field E–W Pit · Cross County Ditch',
+        lat: 35.3737,
+        lon: -90.6508,
+        pxPerYd: 1.05, // ~150 yds to Cross County Ditch timber (x=536), ~155 yds to W edge (x=214)
+        pit: { x: 380, y: 260, angleDeg: 90, lenYds: 8, label: 'GOOSE PIT', labelSide: 'top' },
+        views: {
+          spread: { x: 280, y: 168, w: 205, h: 175 },
+          box:    { x: 225, y: 120, w: 330, h: 270 },
+          full:   { x: 80,  y: 0,   w: 630, h: 520 }
+        },
+        specialBtnLabel: 'Big Snows / Blues',
+        terrainLabels: [
+          { x: 542, y: 188, text: 'Cross County Ditch', views: ['box', 'full'] },
+          { x: 236, y: 172, text: 'West Edge', views: ['box', 'full'] }
         ],
-        sun: 'Facing ENE puts the 119° ESE sunrise off your right shoulder—cleanest visibility on bright mornings.',
-        decoys: [
-          ...cluster(412, 310, 14, 13, 10, 'sleeper', 101),
-          ...trail([[430, 304], [448, 293], [464, 281], [478, 270]], 18, 10, 'duck', 130),
-          ...cluster(412, 249, 4, 6, 4.5, 'sleeper', 165),
-          ptInField(428, 273, 'motion', 8),
-          ptInField(436, 268, 'motion', -6),
-          ptInField(472, 275, 'spinner', 0)
-        ],
-        flights: [
-          'M 545 235 C 510 234, 470 236, 444 252 C 434 258, 428 263, 424 268',
-          'M 465 198 C 454 222, 440 245, 426 266'
-        ]
-      },
-      {
-        id: 'w',
-        short: 'W / WNW Wind',
-        kicker: 'Wind Dead at Pit Back · W / WNW',
-        title: 'Classic Horseshoe / U-Spread',
-        windLabel: 'WNW → ESE',
-        windBlowDeg: 18,
-        shootDirDeg: 18,
-        count: '4–5 doz Ducks',
-        hole: '22–34 yds ESE (34y funnel)',
-        pit: "Balanced across all 24'",
-        motion: '2 Jerk decoys @ 32–40y center',
-        killHole: { x: 423, y: 284, rx: 18, ry: 12, rot: 18, label: 'Funnel (22–34y)' },
-        summary: "Textbook 24' pit setup with wind dead at your back. Ducks drop over the 168.4-yd east timber and lock straight WNW right down the center funnel.",
-        bullets: [
-          'Build two symmetrical wings from 20 out to 70–75 yds ESE holding a wide 30–34 yd center funnel.',
-          'Keep inner shoulders tighter (20–30 yds) and outer tips sparser (55–75 yds) to draw flocks deep.',
-          'Run a jerk-rig pair dead center at 33–41 yds to lock birds onto water ripples.',
-          'Hold fire at 50 yds—on a west wind they will backpedal right into 22 yards.'
-        ],
-        sun: 'Facing straight ESE looks into sunrise after the 25-min tree shadow ends—keep lids tight and wear dark face masks.',
-        decoys: [
-          ...trail([[412, 256], [434, 262], [454, 268], [472, 274]], 15, 8, 'duck', 201),
-          ...trail([[406, 302], [426, 311], [446, 321], [462, 330]], 15, 9, 'duck', 230),
-          ...cluster(410, 262, 5, 6, 4.5, 'sleeper', 260),
-          ...cluster(405, 298, 5, 6, 4.5, 'sleeper', 275),
-          ptInField(428, 286, 'motion', -5),
-          ptInField(437, 289, 'motion', 7)
-        ],
-        flights: [
-          'M 555 312 C 515 308, 474 300, 428 286',
-          'M 535 362 C 495 338, 464 306, 428 288'
-        ]
-      },
-      {
-        id: 'ene',
-        short: 'E / ENE Wind',
-        kicker: 'Wind in Face · Fixed 24\' Pit',
-        title: 'South-Flank Crossing (ENE Wind)',
-        windLabel: 'ENE → WSW',
-        windBlowDeg: 158,
-        shootDirDeg: 47,
-        count: '3–4 doz Ducks',
-        hole: '24–34 yds SE (crossing)',
-        pit: 'South & center hottest',
-        motion: 'Jerk @ 32–38y · No spinner',
-        killHole: { x: 417, y: 299, rx: 16, ry: 11, rot: -18, label: 'S-Flank (24–34y)' },
-        summary: "On an ENE wind into your fixed pit, block the overhead straight-in lane with a dense E/NE mass and push birds into a clean South-Flank crossing hole.",
-        bullets: [
-          'Pack 18–22 tight blocker decoys 28–60 yds E/NE so birds cannot land over your pit lids.',
-          'Set a 12-bird guide wing 45–75 yds SE to frame a 26–34 yd crossing pocket on your right flank.',
-          'Birds swing south of the spread and cross SW→ENE right across your south/center guns.',
-          "Put primary callers on the south end of the 24' pit."
-        ],
-        sun: "Flocks circle behind the curved levee on east winds—brush the BACK lip of the 24' pit flush into levee grass.",
-        decoys: [
-          ...cluster(442, 270, 18, 17, 10, 'duck', 301),
-          ...trail([[414, 254], [436, 258]], 6, 6, 'sleeper', 325),
-          ...trail([[434, 322], [449, 333], [460, 342]], 12, 9, 'duck', 340),
-          ptInField(421, 302, 'motion', -6),
-          ptInField(429, 297, 'motion', 8)
-        ],
-        flights: [
-          'M 358 375 C 380 355, 400 330, 416 302',
-          'M 412 390 C 418 360, 420 330, 418 304'
-        ]
-      },
-      {
-        id: 'ese',
-        short: 'E / ESE Wind',
-        kicker: 'Wind in Face · Fixed 24\' Pit',
-        title: 'North-Flank Crossing (ESE Wind)',
-        windLabel: 'ESE → WNW',
-        windBlowDeg: 204,
-        shootDirDeg: -16,
-        count: '3–4 doz Ducks',
-        hole: '22–32 yds ENE (crossing)',
-        pit: 'North & center hottest',
-        motion: 'Jerk @ 30–38y · No spinner',
-        killHole: { x: 421, y: 267, rx: 16, ry: 11, rot: 16, label: 'N-Flank (22–32y)' },
-        summary: 'When an easterly wind shifts slightly south of east (ESE), pack the E/SE blocker wall tight and open a crisp North-Flank crossing hole off the north end of your pit.',
-        bullets: [
-          'Pack 18–22 tight blocker decoys 28–60 yds E/SE to kill straight-in overhead flares.',
-          'Run a 12-bird outer guide wing 45–75 yds NE/ENE to frame a 22–32 yd left-flank pocket.',
-          'Ducks swing around the north edge and cross NW→ESE across north/center guns.',
-          'Keep north-end shooters ready for first crack past the NW levee corner.'
-        ],
-        sun: 'Looking slightly NE keeps glare off your right shoulder; keep pit lids closed while birds swing behind the north levee.',
-        decoys: [
-          ...cluster(436, 308, 18, 17, 11, 'duck', 351),
-          ...trail([[408, 314], [432, 324]], 6, 6, 'sleeper', 375),
-          ...trail([[444, 262], [460, 267], [474, 272]], 12, 8, 'duck', 390),
-          ptInField(426, 268, 'motion', 6),
-          ptInField(434, 271, 'motion', -8)
-        ],
-        flights: [
-          'M 378 205 C 398 225, 412 246, 420 264',
-          'M 432 202 C 428 226, 425 246, 422 263'
-        ]
-      },
-      {
-        id: 'calm',
-        short: 'Calm / 36°F',
-        kicker: 'Bluebird Calm · Light / Variable < 5 mph',
-        title: 'Minimalist Finesse (Zero Spinners)',
-        windLabel: 'Calm < 5 mph',
-        windBlowDeg: 45,
-        shootDirDeg: 18,
-        count: '12–16 Mallards',
-        hole: '22–36 yds (35y+ open)',
-        pit: 'Keep unused slots CLOSED',
-        motion: 'Jerk cord ONLY (NO spinners)',
-        killHole: { x: 424, y: 284, rx: 19, ry: 14, rot: 14, label: 'Open Hole (22–36y)' },
-        summary: 'Built for crisp 36°F sunny bluebird mornings. On glassy water, big static spreads look like plastic—run 13 realistic mallards within 25–58 yds and sell it with gentle ripples.',
-        bullets: [
-          'Set 3 separated mated pairs (drake + hen 2–3 ft apart at 33–57 yds) plus ONE tight 5-sleeper knot at 26 yds NNE.',
-          'STRICTLY ZERO spinning wings—bright sun off flashing wings flares late-season mallards from 200 yds.',
-          'Pull jerk cord in gentle 2-sec bursts ONLY when birds swing wide.',
-          'Call soft and sparse (single quacks & quiet feed chatter).'
-        ],
-        sun: "A 24' open pit looks like a black bar from overhead in bright sun. Keep roll-tops/lids shut over every unused hole and stay motionless.",
-        decoys: [
-          ...cluster(412, 254, 5, 6.5, 4.5, 'sleeper', 501),
-          ptInField(446, 268, 'duck', 35),
-          ptInField(451, 271, 'duck', -40),
-          ptInField(444, 310, 'duck', 110),
-          ptInField(449, 313, 'duck', 70),
-          ptInField(406, 308, 'sleeper', -25),
-          ptInField(411, 305, 'sleeper', 15),
-          ptInField(422, 285, 'motion', -20),
-          ptInField(430, 282, 'motion', 55)
-        ],
-        flights: [
-          'M 525 255 C 495 278, 470 315, 444 308 C 434 304, 428 293, 425 286',
-          'M 490 365 C 460 345, 442 315, 427 288'
-        ]
-      },
-      {
-        id: 'specks',
-        short: 'Ducks + Specks',
-        kicker: 'Cold Front Combo · Geese + Ducks',
-        title: 'Dual-Zone Mallard & Speck Spread',
-        windLabel: 'NNW → SSE',
-        windBlowDeg: 70,
-        shootDirDeg: 32,
-        count: '3–4 doz Ducks + 16–20 Specks',
-        hole: '24–35 yds (18–20y gap)',
-        pit: 'N end specks · Center/S ducks',
-        motion: 'Jerk rig · Spinners OFF',
-        killHole: { x: 422, y: 293, rx: 17, ry: 11, rot: 16, label: 'Duck Hole (24–35y)' },
-        summary: 'Separate 16–20 specks upwind at 25–52 yds along the NW upwind edge, leaving a clean 18–20 yd water buffer above your 30-yd mallard kill hole.',
-        bullets: [
-          'Stage 16–20 speck floaters/full-bodies UPWIND 25–52 yds N/NE along the NW upwind edge—never mix geese in the duck pocket.',
-          'Hold a clean 18–20 yd empty water gap between the specks and your duck J-hook below.',
-          'Run 3–4 doz mallards/pintails from 32 to 80 yds SE/S to pull east-timber traffic.',
-          'Keep spinning wings OFF whenever specks are flying—they flare hard off flashing wings.'
-        ],
-        sun: "Circling specks inspect straight down into a 24' pit. Brush your roof seamless with the levee grass and keep heads below the rim.",
-        decoys: [
-          ...cluster(416, 248, 10, 13, 6, 'goose', 601),
-          ...cluster(442, 256, 6, 9.5, 5.5, 'goose', 615),
-          ...trail([[444, 286], [454, 310], [462, 334], [460, 350]], 18, 10, 'duck', 630),
-          ...cluster(428, 326, 8, 11, 7.5, 'duck', 660),
-          ...cluster(406, 314, 6, 8.5, 6.5, 'sleeper', 680),
-          ptInField(428, 298, 'motion', -8),
-          ptInField(436, 302, 'motion', 6)
-        ],
-        flights: [
-          'M 525 358 C 490 370, 446 355, 425 297',
-          'M 500 208 C 480 232, 460 250, 434 262'
+        scenarios: [
+          {
+            id: 'gnw',
+            short: 'N / NW Wind',
+            kicker: 'Goose Pit · Cold Front (Shoot South)',
+            title: 'Speck Family Groups — Classic U (N/NW)',
+            windLabel: 'NNW → SSE',
+            windBlowDeg: 72,
+            shootDirDeg: 90,
+            count: '4–6 doz Speck Full-Bodies',
+            hole: '20–35 yds South (35y wide)',
+            pit: 'Face SOUTH · Wind at back',
+            motion: 'Dark speck flag (>200y) · NO spinners',
+            killHole: { x: 382, y: 294, rx: 22, ry: 14, rot: 0, label: 'Kill Hole (22–36y S)' },
+            summary: 'Your #1 mid-field specklebelly setup. Face South with the N/NW wind at your back, break decoys into 4–5 distinct family pods (6–10 birds each) with 12–15 yd gaps, and pull geese off Cross County Ditch straight upwind.',
+            bullets: [
+              'Tuck 8–10 low feeders/sleepers right behind and flanking the E–W pit (5–15 yds N/E/W) to erase the pit outline—zero tall sentries in front of the gun barrels.',
+              'Stage 3–4 separated family pods (6–10 specks each) forming an open U to the South/SE, stretching a visibility wing 65–85 yds SE toward Cross County Ditch.',
+              'Keep a wide 30–35 yd clean landing hole directly South (20–36 yds out) so circling specks drop straight in with wings locked.',
+              'Flag aggressively when flocks are 250+ yds out; drop the flag flat inside 150 yds and finish with soft clucks & yodels.'
+            ],
+            sun: 'Facing South puts the 119° ESE sunrise off your front-left shoulder. Match pit lid stubble to the exact light-tan pad dirt visible around the pit—circling specks inspect from straight overhead.',
+            decoys: [
+              // Pit hide feeders behind & flanking E-W pit
+              ...cluster(380, 244, 7, 16, 6, 'sleeper', 701),
+              ...cluster(354, 260, 4, 8, 6, 'goose', 710),
+              ...cluster(408, 260, 4, 8, 6, 'goose', 715),
+              // West-flank family pod
+              ...cluster(342, 296, 8, 12, 10, 'goose', 725),
+              // East-flank family pod
+              ...cluster(422, 294, 8, 12, 10, 'goose', 740),
+              // Downwind SE visibility wing toward Cross County Ditch
+              ...cluster(436, 332, 9, 14, 10, 'goose', 755),
+              ...cluster(412, 354, 7, 13, 9, 'goose', 770),
+              // Flag / subtle motion on downwind rim
+              pt(404, 304, 'motion', 0)
+            ],
+            flights: [
+              'M 505 290 C 485 350, 448 395, 404 375 C 388 366, 384 328, 382 298',
+              'M 455 418 C 420 392, 394 345, 383 302'
+            ]
+          },
+          {
+            id: 'gsw',
+            short: 'S / SW Wind',
+            kicker: 'Goose Pit · Southerly (Flip NORTH in Pit!)',
+            title: 'Flip-North Speck Family U (S/SW Wind)',
+            windLabel: 'SSW → NNE',
+            windBlowDeg: 292,
+            shootDirDeg: 270,
+            count: '4–6 doz Speck Full-Bodies',
+            hole: '20–35 yds North (35y wide)',
+            pit: 'Flip NORTH · Wind & sun at back!',
+            motion: 'Dark speck flag (>200y) · NO spinners',
+            killHole: { x: 382, y: 226, rx: 22, ry: 14, rot: 0, label: 'Kill Hole (22–36y N)' },
+            summary: 'Huge perk of your mid-field E–W pit: on a South/SW wind, simply turn around and shoot NORTH! Wind AND December sunrise both sit at your back while geese finish straight SSW into your lap.',
+            bullets: [
+              'Stack 10–12 upwind confidence feeders 10–25 yds SOUTH (behind the pit) so geese never short-stop behind your back.',
+              'Build 4 separated family pods opening North/NE with a 65–85 yd NE visibility wing pulling flocks off Cross County Ditch.',
+              'Hold a clean 30–35 yd open landing zone 20–36 yds directly North of the pit.',
+              'Because you are looking North with zero sun glare, let flocks finish all the way to 22 yards before calling the shot.'
+            ],
+            sun: 'Best sun angle in the county: 119° ESE morning sun sits behind your right shoulder, lighting up barred speck bellies in crisp color while hiding you in shadow.',
+            decoys: [
+              // Upwind confidence group behind pit (South)
+              ...cluster(380, 278, 9, 18, 7, 'sleeper', 801),
+              ...cluster(354, 260, 4, 7, 6, 'goose', 810),
+              ...cluster(408, 260, 4, 7, 6, 'goose', 815),
+              // West-North family pod
+              ...cluster(342, 224, 8, 12, 10, 'goose', 825),
+              // East-North family pod
+              ...cluster(422, 226, 8, 12, 10, 'goose', 840),
+              // Downwind NE wing toward Cross County Ditch
+              ...cluster(438, 186, 9, 14, 10, 'goose', 855),
+              ...cluster(412, 166, 7, 13, 9, 'goose', 870),
+              pt(402, 218, 'motion', 0)
+            ],
+            flights: [
+              'M 510 215 C 485 162, 445 128, 405 152 C 390 162, 384 195, 382 222',
+              'M 445 105 C 418 135, 394 180, 383 220'
+            ]
+          },
+          {
+            id: 'gw',
+            short: 'W / WNW Wind',
+            kicker: 'Goose Pit · Crosswind (Shoot South)',
+            title: 'West Crosswind Runway (Left→Right)',
+            windLabel: 'WNW → ESE',
+            windBlowDeg: 18,
+            shootDirDeg: 95,
+            count: '5–8 doz Specks / Mixed',
+            hole: '22–36 yds South (E→W runway)',
+            pit: 'Face SOUTH · Crosses L→R',
+            motion: 'Flag on east wing · NO spinners',
+            killHole: { x: 382, y: 294, rx: 25, ry: 14, rot: 12, label: 'Crossing Runway (24–36y)' },
+            summary: 'On a hard West/WNW crosswind, face South and build a heavy upwind blocker mass WEST of the pit with a long traffic wing stretching 70–90 yds East toward Cross County Ditch.',
+            bullets: [
+              'Pack 2 dense blocker family pods (16–20 geese) 25–55 yds WEST/SW of the pit so birds cannot short-land to your right.',
+              'Stretch 3 loose confidence pods 50–90 yds EAST/SE toward Cross County Ditch to grab timberline geese.',
+              'Leave a clean 30-yd E→W crossing runway directly South (22–36 yds out)—geese turn into the West wind and slide left-to-right across the full pit.',
+              'Tuck 6–8 relaxed feeders right behind the pit to hide the slot.'
+            ],
+            sun: 'Early sunrise (ESE) sits off your front-left—stay tucked under brushed lids until geese pass the east wing and lock wings heading West.',
+            decoys: [
+              // Heavy upwind WEST blocker pods
+              ...cluster(336, 286, 11, 15, 13, 'goose', 901),
+              ...cluster(316, 314, 9, 13, 11, 'goose', 915),
+              // Pit hide feeders behind pit
+              ...cluster(380, 245, 7, 16, 6, 'sleeper', 930),
+              // Long downwind EAST traffic wing toward Cross County Ditch
+              ...cluster(426, 314, 9, 14, 10, 'goose', 945),
+              ...cluster(458, 326, 9, 14, 10, 'goose', 960),
+              ...cluster(488, 336, 7, 12, 9, 'goose', 975),
+              pt(424, 298, 'motion', 0)
+            ],
+            flights: [
+              'M 525 322 C 495 348, 455 342, 420 318 C 402 306, 392 298, 382 294',
+              'M 510 388 C 470 368, 430 330, 386 296'
+            ]
+          },
+          {
+            id: 'ge',
+            short: 'E / ENE Wind',
+            kicker: 'Goose Pit · Easterly / Rain Front',
+            title: 'East Crosswind Runway (Right→Left)',
+            windLabel: 'ENE → WSW',
+            windBlowDeg: 162,
+            shootDirDeg: 85,
+            count: '4–6 doz Specks',
+            hole: '22–36 yds South (W→E runway)',
+            pit: 'Face SOUTH · Crosses R→L',
+            motion: 'Flag on west tail · NO spinners',
+            killHole: { x: 378, y: 294, rx: 25, ry: 14, rot: -12, label: 'Crossing Runway (24–36y)' },
+            summary: 'Mirror the crosswind runway on an easterly blow: pack dense upwind blockers EAST toward Cross County Ditch and stretch a long visibility wing West across the open field—geese finish W→E (right-to-left for south-facing shooters!).',
+            bullets: [
+              'Stack 18–22 tight upwind blocker geese 25–55 yds EAST/SE so flocks cannot land short on the east flank.',
+              'Run 3 loose family pods 50–90 yds WEST/SW across the open field to catch birds swinging west of the ditch.',
+              'Keep a wide 30-yd W→E crossing corridor directly South (22–36 yds)—ideal right-to-left swing for right-handed shooters.',
+              'Keep 6–8 sleepers tucked on the north edge of the pit to blend the lid.'
+            ],
+            sun: 'Facing South-SW on a rain/easterly front keeps sun glare minimal; watch for birds sneaking in low from the west field edge.',
+            decoys: [
+              // Heavy upwind EAST blocker pods
+              ...cluster(424, 286, 11, 15, 13, 'goose', 1001),
+              ...cluster(444, 312, 9, 13, 11, 'goose', 1015),
+              // Pit hide feeders behind pit
+              ...cluster(380, 245, 7, 16, 6, 'sleeper', 1030),
+              // Long downwind WEST traffic wing across field
+              ...cluster(332, 314, 9, 14, 10, 'goose', 1045),
+              ...cluster(298, 326, 9, 14, 10, 'goose', 1060),
+              ...cluster(268, 336, 7, 12, 9, 'goose', 1075),
+              pt(336, 298, 'motion', 0)
+            ],
+            flights: [
+              'M 235 322 C 265 348, 305 342, 340 318 C 358 306, 368 298, 378 294',
+              'M 255 388 C 292 368, 332 330, 374 296'
+            ]
+          },
+          {
+            id: 'gsnow',
+            short: 'Snows & Blues',
+            kicker: 'Goose Pit · Big Migration Teardrop',
+            title: 'Snow & Blue Teardrop + Separate Specks',
+            windLabel: 'NNW → SSE',
+            windBlowDeg: 72,
+            shootDirDeg: 90,
+            count: '250–500 Socks/FB + 18 Specks',
+            hole: '20–35 yds South (teardrop head)',
+            pit: 'Face SOUTH · Pit in dense head',
+            motion: 'White flags / flyers (NO e-caller in reg season)',
+            killHole: { x: 382, y: 292, rx: 22, ry: 14, rot: 0, label: 'Kill Pocket (20–35y)' },
+            summary: 'Classic Arkansas white-goose teardrop built right around your mid-field pit: dense full-body "head" hiding the pit, massive 100-yd windsock teardrop downwind to pull high tornadoes, and a separate speck pod on the NW shoulder.',
+            bullets: [
+              'Pack your highest-realism snow/blue full-bodies tight around the pit and flanks (5–25 yds) to hide the pit and anchor the "head" of the feed.',
+              'Fill a wide teardrop of 200–400+ windsocks stretching 35 to 105 yds downwind (South/SE), leaving a crisp 25–30 yd open pocket directly in front of the guns.',
+              'Stage 16–20 Specklebellies SEPARATELY 30–50 yds NW on the upwind edge (20 yd clean gap from the white spread) so both species finish cleanly.',
+              'Legal note: During regular December season, use mouth calls & white flags only (save e-callers for the Light Goose Conservation Order).'
+            ],
+            sun: 'White goose flocks tower directly overhead before spiraling down—your pit lids MUST be 100% covered in matching stubble with zero exposed black shadow.',
+            decoys: [
+              // Separate NW Speck pod (20 yd gap from snows)
+              ...cluster(328, 224, 12, 16, 10, 'goose', 1101),
+              // Dense snow/blue full-body head hiding pit
+              ...cluster(380, 244, 10, 18, 7, 'snow', 1115),
+              ...cluster(352, 268, 7, 10, 9, 'snow', 1125),
+              ...cluster(410, 268, 7, 10, 9, 'snow', 1135),
+              // Huge downwind snow/blue teardrop (35–105 yds S/SE)
+              ...cluster(352, 324, 12, 18, 16, 'snow', 1150),
+              ...cluster(414, 326, 14, 20, 18, 'snow', 1170),
+              ...cluster(386, 356, 18, 28, 20, 'snow', 1190),
+              ...cluster(398, 382, 12, 20, 14, 'snow', 1210),
+              pt(364, 304, 'motion', 0),
+              pt(404, 304, 'motion', 0)
+            ],
+            flights: [
+              'M 495 360 C 460 410, 405 425, 386 360 C 382 336, 382 312, 382 296',
+              'M 305 412 C 335 385, 365 340, 380 298'
+            ]
+          },
+          {
+            id: 'gcalm',
+            short: 'Calm / 36°F',
+            kicker: 'Goose Pit · Bluebird Educated Specks',
+            title: '3-Family Finesse Spread (Dead Calm)',
+            windLabel: 'Calm < 5 mph',
+            windBlowDeg: 45,
+            shootDirDeg: 90,
+            count: '18–24 Realistic Specks',
+            hole: '20–36 yds South (huge open dirt)',
+            pit: 'Hide is 95% · ZERO sentries near pit',
+            motion: 'Flag ONLY >300y · Drop flag early',
+            killHole: { x: 380, y: 292, rx: 26, ry: 16, rot: 0, label: 'Wide Open Hole (20–38y)' },
+            summary: 'Late-December Cross County specks on a calm 36°F sunny morning spot fake setups from a half-mile up. Cut down to 3 small, ultra-realistic family groups (5–7 birds each) with massive open landing room.',
+            bullets: [
+              'Set ONLY 3 relaxed family pods (5–7 sleepers/feeders per family) spaced 25–35 yds apart—NO tight walls or grid rows.',
+              'Put 4–5 resting sleepers right next to the pit edges to break up the outline, with ZERO upright sentry decoys anywhere near the guns.',
+              'Wave a dark speck flag ONLY to turn distant birds (>300 yds), then drop it flat and finish with 2–3 soft clucks.',
+              'Wait until specks drop their feet inside 30 yds—educated late-season birds flare at the slightest movement.'
+            ],
+            sun: 'Bright sun over a flat mid-field pit is the hardest hide in waterfowl hunting. Cover every inch of pit frame with matching dry dirt/stubble and keep faces buried.',
+            decoys: [
+              // Subtle pit-edge sleepers
+              ...cluster(380, 248, 5, 13, 5, 'sleeper', 1301),
+              // 3 separated small family pods
+              ...cluster(334, 294, 6, 10, 8, 'goose', 1315),
+              ...cluster(426, 290, 6, 10, 8, 'goose', 1330),
+              ...cluster(392, 342, 6, 11, 8, 'goose', 1345)
+            ],
+            flights: [
+              'M 495 245 C 470 305, 435 365, 395 348 C 384 342, 381 314, 380 296',
+              'M 275 355 C 315 340, 355 318, 378 295'
+            ]
+          }
         ]
       }
-    ];
+    };
 
-    const TYPE_CODE = { duck: 'd', sleeper: 's', motion: 'm', spinner: 'p', goose: 'g' };
-    const CODE_TYPE = { d: 'duck', s: 'sleeper', m: 'motion', p: 'spinner', g: 'goose' };
+    const TYPE_CODE = { duck: 'd', sleeper: 's', motion: 'm', spinner: 'p', goose: 'g', snow: 'w' };
+    const CODE_TYPE = { d: 'duck', s: 'sleeper', m: 'motion', p: 'spinner', g: 'goose', w: 'snow' };
 
     const state = {
+      pitId: 'duck',
       tab: 'spreads',
-      scenarioId: 'nw',
+      scenarioByPit: { duck: 'nw', goose: 'gnw' },
       viewMode: 'box',
       night: false,
       editMode: false,
       brush: 'move',
-      customDecoys: {}, // scenarioId -> array of decoy objects
-      isSharedLoad: false,
+      customDecoys: {}, // `${pitId}:${scenarioId}` -> array
       draggingIdx: -1,
       compassDeg: null,
       compassActive: false,
@@ -1254,86 +1576,109 @@
       toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
     }
 
-    function getSc(id = state.scenarioId) {
-      return SCENARIOS.find(s => s.id === id) || SCENARIOS[0];
+    function getPit(pid = state.pitId) { return PITS[pid] || PITS.duck; }
+    function getScId() { return state.scenarioByPit[state.pitId] || getPit().scenarios[0].id; }
+    function getSc(sid = getScId(), pid = state.pitId) {
+      const p = getPit(pid);
+      return p.scenarios.find(s => s.id === sid) || p.scenarios[0];
     }
+    function customKey(pid = state.pitId, sid = getScId()) { return `${pid}:${sid}`; }
 
-    function getActiveDecoys(id = state.scenarioId) {
-      if (state.customDecoys[id]) return state.customDecoys[id];
-      return getSc(id).decoys.map(d => ({ ...d }));
+    function getActiveDecoys() {
+      const k = customKey();
+      if (state.customDecoys[k]) return state.customDecoys[k];
+      return getSc().decoys.map(d => ({ ...d }));
     }
-
     function ensureEditableDecoys() {
-      if (!state.customDecoys[state.scenarioId]) {
-        state.customDecoys[state.scenarioId] = getSc().decoys.map(d => ({ ...d }));
-      }
-      return state.customDecoys[state.scenarioId];
+      const k = customKey();
+      if (!state.customDecoys[k]) state.customDecoys[k] = getSc().decoys.map(d => ({ ...d }));
+      return state.customDecoys[k];
     }
 
-    // URL Hash Share Encoding (#s=<id> or #s=<id>&c=<compact coords>)
+    // URL Hash Share Encoding (#p=duck|goose&s=<id>&c=<compact coords>)
     function buildShareUrl() {
       const base = window.location.href.split('#')[0];
-      const custom = state.customDecoys[state.scenarioId];
-      if (!custom) return `${base}#s=${state.scenarioId}`;
-      const encoded = custom.map(d => `${TYPE_CODE[d.type] || 'd'}${Math.round(d.x - 300)}_${Math.round(d.y - 150)}`).join('.');
-      return `${base}#s=${state.scenarioId}&c=${encoded}`;
+      const sid = getScId();
+      const custom = state.customDecoys[customKey()];
+      if (!custom) return `${base}#p=${state.pitId}&s=${sid}`;
+      const encoded = custom.map(d => `${TYPE_CODE[d.type] || 'd'}${Math.round(d.x - 200)}_${Math.round(d.y - 100)}`).join('.');
+      return `${base}#p=${state.pitId}&s=${sid}&c=${encoded}`;
     }
 
     function loadFromHash() {
       const h = window.location.hash.replace(/^#/, '');
       if (!h) return;
       const params = new URLSearchParams(h);
+      const pid = params.get('p');
+      if (pid && PITS[pid]) state.pitId = pid;
       const sid = params.get('s');
-      if (sid && SCENARIOS.some(s => s.id === sid)) {
-        state.scenarioId = sid;
+      if (sid && getPit().scenarios.some(s => s.id === sid)) {
+        state.scenarioByPit[state.pitId] = sid;
       }
       const c = params.get('c');
       if (c) {
         const parsed = [];
         c.split('.').forEach((tok, i) => {
-          const m = tok.match(/^([dsmpg])(-?\d+)_(-?\d+)$/);
+          const m = tok.match(/^([dsmpgw])(-?\d+)_(-?\d+)$/);
           if (m) {
             parsed.push({
               type: CODE_TYPE[m[1]] || 'duck',
-              x: Number(m[2]) + 300,
-              y: Number(m[3]) + 150,
+              x: Number(m[2]) + 200,
+              y: Number(m[3]) + 100,
               jitter: (seeded(i * 9) - 0.5) * 20
             });
           }
         });
         if (parsed.length) {
-          state.customDecoys[state.scenarioId] = parsed;
-          state.isSharedLoad = true;
+          state.customDecoys[customKey()] = parsed;
           document.getElementById('shared-banner').classList.add('show');
         }
       }
     }
 
     function clientToSvg(clientX, clientY) {
-      const pt = svgEl.createSVGPoint();
-      pt.x = clientX;
-      pt.y = clientY;
+      const p = svgEl.createSVGPoint();
+      p.x = clientX; p.y = clientY;
       const ctm = svgEl.getScreenCTM();
-      if (!ctm) return { x: PIT.x, y: PIT.y };
-      const res = pt.matrixTransform(ctm.inverse());
+      if (!ctm) return { x: getPit().pit.x, y: getPit().pit.y };
+      const res = p.matrixTransform(ctm.inverse());
       return { x: res.x, y: res.y };
     }
 
     function yardsFromPit(x, y) {
-      return Math.round(Math.hypot(x - PIT.x, y - PIT.y) / PX_PER_YD);
+      const pitObj = getPit();
+      return Math.round(Math.hypot(x - pitObj.pit.x, y - pitObj.pit.y) / pitObj.pxPerYd);
+    }
+
+    function switchPit(pid) {
+      if (!PITS[pid]) return;
+      state.pitId = pid;
+      document.getElementById('btn-pit-duck').classList.toggle('active', pid === 'duck');
+      document.getElementById('btn-pit-goose').classList.toggle('active', pid === 'goose');
+      const p = getPit();
+      document.getElementById('top-title').textContent = p.name;
+      document.getElementById('top-sub').textContent = p.sub;
+      document.getElementById('terrain-duck').style.display = pid === 'duck' ? 'inline' : 'none';
+      document.getElementById('terrain-goose').style.display = pid === 'goose' ? 'inline' : 'none';
+      document.getElementById('wind-pit-label').textContent = `Wind Matcher · ${p.name}`;
+      document.getElementById('btn-special-pick').textContent = p.specialBtnLabel;
+      renderSpreads();
+      applyWindMatch(330, 12, false);
+      populateLogSpreadSelect();
     }
 
     function renderChips() {
       const wrap = document.getElementById('scenario-chips');
       wrap.innerHTML = '';
-      SCENARIOS.forEach(sc => {
+      const activeSid = getScId();
+      getPit().scenarios.forEach(sc => {
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'chip' + (sc.id === state.scenarioId ? ' active' : '');
-        const editedMark = state.customDecoys[sc.id] ? ' •' : '';
+        b.className = 'chip' + (sc.id === activeSid ? ' active' : '');
+        const editedMark = state.customDecoys[customKey(state.pitId, sc.id)] ? ' •' : '';
         b.textContent = sc.short + editedMark;
         b.addEventListener('click', () => {
-          state.scenarioId = sc.id;
+          state.scenarioByPit[state.pitId] = sc.id;
           renderSpreads();
         });
         wrap.appendChild(b);
@@ -1341,21 +1686,25 @@
     }
 
     function drawMap() {
+      const pitCfg = getPit();
       const sc = getSc();
       const decoys = getActiveDecoys();
-      const vb = VIEWS[state.viewMode] || VIEWS.box;
+      const vb = pitCfg.views[state.viewMode] || pitCfg.views.box;
       svgEl.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
       svgEl.classList.toggle('editing', state.editMode);
       const sr = vb.w / 760;
+      const PX_PER_YD = pitCfg.pxPerYd;
+      const PIT = pitCfg.pit;
 
       const ids = ['layer-ranges','layer-kill-oval','layer-wind','layer-flights','layer-decoys','layer-blind','layer-top-labels','layer-hud'];
       const G = {};
       ids.forEach(id => { G[id] = document.getElementById(id); G[id].innerHTML = ''; });
 
+      // Yardage Rings & Shooting Cone
       if (state.layers.ranges) {
         const bx = PIT.x, by = PIT.y;
         const fr = (sc.shootDirDeg * Math.PI) / 180;
-        const ha = (48 * Math.PI) / 180;
+        const ha = (50 * Math.PI) / 180;
         const mr = 40 * PX_PER_YD;
         G['layer-ranges'].appendChild(el('path', {
           d: `M ${bx} ${by} L ${bx + Math.cos(fr - ha) * mr} ${by + Math.sin(fr - ha) * mr} A ${mr} ${mr} 0 0 1 ${bx + Math.cos(fr + ha) * mr} ${by + Math.sin(fr + ha) * mr} Z`,
@@ -1373,7 +1722,9 @@
             'stroke-width': (yds === 40 ? 1.3 : 1) * sr,
             'stroke-dasharray': `${4 * sr} ${4 * sr}`
           }));
-          const angMap = { 20: -142, 30: -148, 40: -154, 60: 112, 80: 106 };
+          const angMap = state.pitId === 'duck'
+            ? { 20: -142, 30: -148, 40: -154, 60: 112, 80: 106 }
+            : { 20: -155, 30: -162, 40: -168, 60: 162, 80: 155 };
           const ar = (angMap[yds] * Math.PI) / 180;
           G['layer-top-labels'].appendChild(el('text', {
             x: bx + Math.cos(ar) * r, y: by + Math.sin(ar) * r,
@@ -1384,6 +1735,7 @@
         });
       }
 
+      // Kill Hole Oval + Top Label
       const kh = sc.killHole;
       G['layer-kill-oval'].appendChild(el('ellipse', {
         cx: kh.x, cy: kh.y, rx: kh.rx, ry: kh.ry,
@@ -1392,14 +1744,26 @@
         stroke: '#4ade80', 'stroke-width': 1.8 * sr,
         'stroke-dasharray': `${5 * sr} ${3.5 * sr}`
       }));
+      const lblY = kh.y > PIT.y ? (kh.y + kh.ry + 11 * sr) : (kh.y - kh.ry - 3.5 * sr);
       G['layer-top-labels'].appendChild(el('text', {
-        x: kh.x, y: kh.y - kh.ry - 2.5 * sr, 'text-anchor': 'middle',
+        x: kh.x, y: lblY, 'text-anchor': 'middle',
         fill: '#bbf7d0', 'font-size': 12.5 * sr, 'font-weight': '700',
         'paint-order': 'stroke', stroke: '#052e16', 'stroke-width': 3.5 * sr
       }, kh.label));
 
+      // Terrain labels
+      pitCfg.terrainLabels.forEach(lb => {
+        if (!lb.views.includes(state.viewMode)) return;
+        G['layer-top-labels'].appendChild(el('text', {
+          x: lb.x, y: lb.y, 'text-anchor': 'middle', fill: '#f1f5f9', 'fill-opacity': '0.82',
+          'font-size': 12 * sr, 'font-weight': '600',
+          'paint-order': 'stroke', stroke: '#0f172a', 'stroke-width': 3 * sr
+        }, lb.text));
+      });
+
+      // Wind & Sunrise
       if (state.layers.wind) {
-        if (sc.id !== 'calm') {
+        if (sc.id !== 'calm' && sc.id !== 'gcalm') {
           const rad = (sc.windBlowDeg * Math.PI) / 180;
           const dx = Math.cos(rad), dy = Math.sin(rad), px = -dy, py = dx;
           const cx = vb.x + vb.w * 0.5, cy = vb.y + vb.h * 0.5, span = vb.w * 0.16;
@@ -1431,6 +1795,7 @@
         }, 'Sunrise (ESE)'));
       }
 
+      // Flight Paths
       if (state.layers.flights) {
         sc.flights.forEach(d => {
           G['layer-flights'].appendChild(el('path', {
@@ -1441,9 +1806,9 @@
         });
       }
 
-      // Dynamic Jerk Rig Line connecting Pit -> all motion decoys
+      // Dynamic Jerk Rig / Flag Line
       const motions = decoys.filter(d => d.type === 'motion');
-      if (motions.length) {
+      if (motions.length && state.pitId === 'duck') {
         const pts = [[PIT.x, PIT.y], ...motions.map(m => [m.x, m.y])].map(p => p.join(',')).join(' ');
         G['layer-decoys'].appendChild(el('polyline', {
           points: pts, fill: 'none', stroke: '#22d3ee', 'stroke-width': 1.2 * sr,
@@ -1451,16 +1816,15 @@
         }));
       }
 
-      // Decoys (interactive when Edit Mode is on!)
+      // Decoys
       const faceWind = sc.windBlowDeg + 180;
-      const ds = state.viewMode === 'spread' ? 0.60 : state.viewMode === 'box' ? 0.70 : 0.90;
+      const ds = state.viewMode === 'spread' ? 0.62 : state.viewMode === 'box' ? 0.72 : 0.90;
       decoys.forEach((d, idx) => {
         const g = el('g', {
           class: 'decoy-node',
           'data-idx': idx,
           transform: `translate(${d.x.toFixed(1)},${d.y.toFixed(1)}) rotate(${(faceWind + (d.jitter || 0)).toFixed(1)}) scale(${ds})`
         });
-        // Larger invisible touch hit target for cold fingers on iPhone/Android!
         g.appendChild(el('circle', { cx: 0, cy: 0, r: 9.5, fill: 'transparent' }));
         if (d.type === 'motion') {
           g.appendChild(el('circle', { cx: 0, cy: 0, r: 5, fill: 'none', stroke: '#22d3ee', 'stroke-width': 1.3, class: 'motion-ripple' }));
@@ -1471,13 +1835,19 @@
           g.appendChild(el('line', { x1: 0, y1: -6.2, x2: 0, y2: 6.2, stroke: '#f8fafc', 'stroke-width': 2.0, 'stroke-linecap': 'round' }));
           g.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 3.9, ry: 2.2, fill: '#facc15', stroke: '#854d0e', 'stroke-width': 1 }));
           g.appendChild(el('circle', { cx: 3.9, cy: 0, r: 1.5, fill: '#15803d' }));
+        } else if (d.type === 'snow') {
+          // Bright Snow / Blue Goose silhouette
+          const isBlue = (idx % 5 === 0);
+          g.appendChild(el('ellipse', { cx: -0.5, cy: 0, rx: 5.2, ry: 2.9, fill: isBlue ? '#64748b' : '#ffffff', stroke: '#1e293b', 'stroke-width': 0.95 }));
+          g.appendChild(el('circle', { cx: 5.0, cy: 0, r: 1.7, fill: '#ffffff', stroke: '#334155', 'stroke-width': 0.7 }));
         } else if (d.type === 'goose') {
+          // Specklebelly Goose silhouette
           g.appendChild(el('ellipse', { cx: -0.5, cy: 0, rx: 5.8, ry: 3.2, fill: '#a8a29e', stroke: '#292524', 'stroke-width': 1.1 }));
           g.appendChild(el('ellipse', { cx: -1, cy: 0, rx: 2.8, ry: 1.6, fill: '#44403c', opacity: '0.65' }));
           g.appendChild(el('circle', { cx: 5.8, cy: 0, r: 1.85, fill: '#57534e', stroke: '#f5f5f4', 'stroke-width': 0.7 }));
         } else if (d.type === 'sleeper') {
-          g.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 3.7, ry: 2.3, fill: '#d6d3d1', stroke: '#57534e', 'stroke-width': 1 }));
-          g.appendChild(el('circle', { cx: 2.6, cy: 0.5, r: 1.2, fill: '#44403c' }));
+          g.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 3.9, ry: 2.4, fill: '#d6d3d1', stroke: '#57534e', 'stroke-width': 1 }));
+          g.appendChild(el('circle', { cx: 2.7, cy: 0.5, r: 1.25, fill: '#44403c' }));
         } else {
           g.appendChild(el('ellipse', { cx: -0.5, cy: 0, rx: 4.0, ry: 2.3, fill: '#f8fafc', stroke: '#334155', 'stroke-width': 0.9 }));
           g.appendChild(el('circle', { cx: 3.8, cy: 0, r: 1.55, fill: '#16a34a' }));
@@ -1485,17 +1855,29 @@
         G['layer-decoys'].appendChild(g);
       });
 
-      // True-scale 24' Pit
-      const pitLen = 8 * PX_PER_YD, pitD = 3.2;
-      const bg = el('g', { transform: `translate(${PIT.x},${PIT.y}) rotate(${PIT.angleDeg})` });
+      // True-Scale Fixed Pit Marker
+      const pitLen = PIT.lenYds * PX_PER_YD, pitD = 3.2;
+      const pitRot = state.pitId === 'goose'
+        ? (sc.shootDirDeg > 180 ? -90 : 90) // Goose pit faces North (-90) or South (+90)!
+        : PIT.angleDeg;
+      const bg = el('g', { transform: `translate(${PIT.x},${PIT.y}) rotate(${pitRot})` });
       bg.appendChild(el('rect', { x: -pitD / 2, y: -pitLen / 2, width: pitD, height: pitLen, rx: 0.9, fill: '#f97316', stroke: '#ffffff', 'stroke-width': 1.3 * sr }));
       for (let s = -2; s <= 2; s++) bg.appendChild(el('circle', { cx: 0.2, cy: (s * pitLen) / 5.8, r: 0.52, fill: '#1c1917' }));
       bg.appendChild(el('polygon', { points: `${pitD / 2 + 1},-1.9 ${pitD / 2 + 3.6},0 ${pitD / 2 + 1},1.9`, fill: '#ffffff' }));
       G['layer-blind'].appendChild(bg);
-      G['layer-blind'].appendChild(el('text', {
-        x: PIT.x - 13 * sr, y: PIT.y + 4 * sr, 'text-anchor': 'end', fill: '#ffedd5',
-        'font-size': 12.5 * sr, 'font-weight': '700', 'paint-order': 'stroke', stroke: '#7c2d12', 'stroke-width': 3.5 * sr
-      }, "24' PIT"));
+
+      if (PIT.labelSide === 'left') {
+        G['layer-blind'].appendChild(el('text', {
+          x: PIT.x - 13 * sr, y: PIT.y + 4 * sr, 'text-anchor': 'end', fill: '#ffedd5',
+          'font-size': 12.5 * sr, 'font-weight': '700', 'paint-order': 'stroke', stroke: '#7c2d12', 'stroke-width': 3.5 * sr
+        }, PIT.label));
+      } else {
+        const yOff = sc.shootDirDeg > 180 ? 18 * sr : -12 * sr;
+        G['layer-blind'].appendChild(el('text', {
+          x: PIT.x, y: PIT.y + yOff, 'text-anchor': 'middle', fill: '#ffedd5',
+          'font-size': 12 * sr, 'font-weight': '700', 'paint-order': 'stroke', stroke: '#7c2d12', 'stroke-width': 3.5 * sr
+        }, PIT.label));
+      }
 
       // Compass & Scale Bar
       const cxN = vb.x + 28 * sr, cyN = vb.y + 30 * sr;
@@ -1517,7 +1899,7 @@
       const decoys = getActiveDecoys();
       renderChips();
       document.getElementById('wind-tag').textContent = `WIND: ${sc.windLabel}`;
-      document.getElementById('sp-count').textContent = state.customDecoys[sc.id] ? `${decoys.length} Custom Placed` : sc.count;
+      document.getElementById('sp-count').textContent = state.customDecoys[customKey()] ? `${decoys.length} Custom Placed` : sc.count;
       document.getElementById('sp-hole').textContent = sc.hole;
       document.getElementById('sp-pit').textContent = sc.pit;
       document.getElementById('sp-motion').textContent = sc.motion;
@@ -1539,13 +1921,12 @@
     svgEl.addEventListener('pointerdown', (e) => {
       if (!state.editMode) return;
       const decoyNode = e.target.closest('.decoy-node');
-      const pt = clientToSvg(e.clientX, e.clientY);
+      const ptSvg = clientToSvg(e.clientX, e.clientY);
 
       if (state.brush === 'erase') {
         if (decoyNode) {
           const list = ensureEditableDecoys();
-          const idx = Number(decoyNode.getAttribute('data-idx'));
-          list.splice(idx, 1);
+          list.splice(Number(decoyNode.getAttribute('data-idx')), 1);
           renderSpreads();
           document.getElementById('drag-readout').textContent = `Removed decoy (${list.length} placed)`;
         }
@@ -1556,26 +1937,26 @@
         ensureEditableDecoys();
         state.draggingIdx = Number(decoyNode.getAttribute('data-idx'));
         svgEl.setPointerCapture(e.pointerId);
-        document.getElementById('drag-readout').textContent = `Moving decoy · ${yardsFromPit(pt.x, pt.y)} yds from 24' Pit`;
+        document.getElementById('drag-readout').textContent = `Moving decoy · ${yardsFromPit(ptSvg.x, ptSvg.y)} yds from pit`;
         return;
       }
 
       if (state.brush !== 'move') {
         const list = ensureEditableDecoys();
-        list.push({ x: pt.x, y: pt.y, type: state.brush, jitter: (Math.random() - 0.5) * 20 });
+        list.push({ x: ptSvg.x, y: ptSvg.y, type: state.brush, jitter: (Math.random() - 0.5) * 20 });
         renderSpreads();
-        document.getElementById('drag-readout').textContent = `Placed ${state.brush} @ ${yardsFromPit(pt.x, pt.y)} yds (${list.length} total)`;
+        document.getElementById('drag-readout').textContent = `Placed ${state.brush} @ ${yardsFromPit(ptSvg.x, ptSvg.y)} yds (${list.length} total)`;
       }
     });
 
     svgEl.addEventListener('pointermove', (e) => {
       if (!state.editMode || state.draggingIdx < 0) return;
-      const list = state.customDecoys[state.scenarioId];
+      const list = state.customDecoys[customKey()];
       if (!list || !list[state.draggingIdx]) return;
-      const pt = clientToSvg(e.clientX, e.clientY);
-      list[state.draggingIdx].x = pt.x;
-      list[state.draggingIdx].y = pt.y;
-      document.getElementById('drag-readout').textContent = `Moving decoy · ${yardsFromPit(pt.x, pt.y)} yds from 24' Pit`;
+      const ptSvg = clientToSvg(e.clientX, e.clientY);
+      list[state.draggingIdx].x = ptSvg.x;
+      list[state.draggingIdx].y = ptSvg.y;
+      document.getElementById('drag-readout').textContent = `Moving decoy · ${yardsFromPit(ptSvg.x, ptSvg.y)} yds from pit`;
       drawMap();
     });
 
@@ -1587,83 +1968,110 @@
       }
     });
 
-    // Wind Matcher
+    // Wind Matcher (Pit-Aware!)
     function degToCompass(deg) {
       const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
       return dirs[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
     }
 
-    function matchWindToScenario(fromDeg, speedMph = 12, specks = false) {
-      if (specks) return { id: 'specks', reason: 'Specks working in the bottomlands: separate 16–20 geese upwind along the NW edge with a 20-yd buffer above your duck J-hook, and kill all spinning wings.' };
-      if (speedMph !== null && speedMph < 5) return { id: 'calm', reason: `Light/calm wind (${speedMph} mph): scale down to 13 realistic mallards, leave wide glassy open water, and run jerk cord ONLY (zero spinners).` };
+    function matchWindToScenario(fromDeg, speedMph = 12, special = false) {
       const d = ((fromDeg % 360) + 360) % 360;
-      if (d >= 305 || d < 35) return { id: 'nw', reason: `Wind from ${degToCompass(d)} (${d}°) quarters off the north end of your 24' pit—run the Field J-Hook with a 75-yd SE tail pulling off the east timber.` };
-      if (d >= 35 && d < 105) return { id: 'ene', reason: `Wind from ${degToCompass(d)} (${d}°) blows toward the pit face—build a heavy E/NE blocker wall and shoot the South-Flank crossing hole.` };
-      if (d >= 105 && d < 155) return { id: 'ese', reason: `Wind from ${degToCompass(d)} (${d}°) blows SE into the pit—pack the E/SE blocker wall and shoot the North-Flank crossing hole.` };
-      if (d >= 155 && d < 245) return { id: 'sw', reason: `Wind from ${degToCompass(d)} (${d}°) quarters off the south end of the pit—run the Reverse-J with an 80-yd NE tail and kill hole ENE.` };
-      return { id: 'w', reason: `Wind from ${degToCompass(d)} (${d}°) sits dead at the back of your 24' pit—run the textbook Horseshoe / U-Spread straight ESE out front.` };
+      const card = degToCompass(d);
+      if (state.pitId === 'goose') {
+        if (special) return { id: 'gsnow', reason: 'Big migration push: build a 250–500 sock/full-body snow & blue teardrop around the pit with a separate speck pod on the NW shoulder.' };
+        if (speedMph !== null && speedMph < 5) return { id: 'gcalm', reason: `Light/calm wind (${speedMph} mph): cut down to 3 relaxed speck family groups (18–24 birds), drop flags early, and prioritize 100% pit-lid camo.` };
+        if (d >= 310 || d < 45) return { id: 'gnw', reason: `Wind from ${card} (${d}°): face SOUTH with wind at your back and run 4–5 separated speck family pods with a 75-yd SE wing toward Cross County Ditch.` };
+        if (d >= 45 && d < 135) return { id: 'ge', reason: `East crosswind from ${card} (${d}°): stack upwind blocker pods East toward Cross County Ditch and shoot the W→E crossing runway directly South of the pit.` };
+        if (d >= 135 && d < 235) return { id: 'gsw', reason: `Southerly wind from ${card} (${d}°): flip NORTH in your E–W pit! Both wind and Dec sunrise sit behind you while geese finish straight SSW.` };
+        return { id: 'gw', reason: `West crosswind from ${card} (${d}°): pack upwind blockers West/SW of the pit and stretch a traffic wing East toward Cross County Ditch.` };
+      } else {
+        if (special) return { id: 'specks', reason: 'Specks working in the bottomlands: separate 16–20 geese upwind along the NW edge with a 20-yd buffer above your duck J-hook, and kill all spinning wings.' };
+        if (speedMph !== null && speedMph < 5) return { id: 'calm', reason: `Light/calm wind (${speedMph} mph): scale down to 13 realistic mallards, leave wide glassy open water, and run jerk cord ONLY (zero spinners).` };
+        if (d >= 305 || d < 35) return { id: 'nw', reason: `Wind from ${card} (${d}°) quarters off the north end of your 24' pit—run the Field J-Hook with a 75-yd SE tail pulling off the east timber.` };
+        if (d >= 35 && d < 105) return { id: 'ene', reason: `Wind from ${card} (${d}°) blows toward the pit face—build a heavy E/NE blocker wall and shoot the South-Flank crossing hole.` };
+        if (d >= 105 && d < 155) return { id: 'ese', reason: `Wind from ${card} (${d}°) blows SE into the pit—pack the E/SE blocker wall and shoot the North-Flank crossing hole.` };
+        if (d >= 155 && d < 245) return { id: 'sw', reason: `Wind from ${card} (${d}°) quarters off the south end of the pit—run the Reverse-J with an 80-yd NE tail and kill hole ENE.` };
+        return { id: 'w', reason: `Wind from ${card} (${d}°) sits dead at the back of your 24' pit—run the textbook Horseshoe / U-Spread straight ESE out front.` };
+      }
     }
 
-    function applyWindMatch(fromDeg, speedMph = 12, specks = false) {
-      const match = matchWindToScenario(fromDeg, speedMph, specks);
+    function applyWindMatch(fromDeg, speedMph = 12, special = false) {
+      const match = matchWindToScenario(fromDeg, speedMph, special);
       state.recScenarioId = match.id;
       const sc = getSc(match.id);
       document.getElementById('rec-title').textContent = sc.title;
       document.getElementById('rec-reason').textContent = match.reason;
     }
 
-    // Live Birdeye Weather (Open-Meteo HTTPS)
+    // Live Weather (supports both native Android bridge AND direct HTTPS fetch!)
+    window.onLiveWeather = function(data) {
+      try {
+        const cur = data && data.current;
+        if (!cur) throw new Error('No data');
+        const temp = Math.round(cur.temperature_2m);
+        const wspd = Math.round(cur.wind_speed_10m);
+        const wdir = Math.round(cur.wind_direction_10m);
+        const gust = cur.wind_gusts_10m ? Math.round(cur.wind_gusts_10m) : null;
+        const card = degToCompass(wdir);
+        document.getElementById('wx-status').textContent = `${temp}°F · ${card} ${wspd} mph${gust ? ' (G' + gust + ')' : ''}`;
+        document.getElementById('wx-detail').textContent = `${getPit().name} live · Wind from ${wdir}° (${card})`;
+        document.getElementById('btn-live-top').textContent = `${temp}° ${card}`;
+        document.getElementById('log-wind').value = `${card} ${wspd} mph · ${temp}°F`;
+        applyWindMatch(wdir, wspd, false);
+      } catch {
+        document.getElementById('wx-status').textContent = 'Offline / manual mode';
+      }
+    };
+    window.onLiveWeatherError = function(msg) {
+      document.getElementById('wx-status').textContent = `Offline (${msg})`;
+      document.getElementById('btn-live-top').textContent = 'Offline';
+    };
+
     function triggerWeatherFetch() {
+      const p = getPit();
       document.getElementById('wx-status').textContent = 'Checking Birdeye wind…';
-      fetch('https://api.open-meteo.com/v1/forecast?latitude=35.3858&longitude=-90.6459&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago')
-        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then(data => {
-          const cur = data && data.current;
-          if (!cur) throw new Error('No data');
-          const temp = Math.round(cur.temperature_2m);
-          const wspd = Math.round(cur.wind_speed_10m);
-          const wdir = Math.round(cur.wind_direction_10m);
-          const gust = cur.wind_gusts_10m ? Math.round(cur.wind_gusts_10m) : null;
-          const card = degToCompass(wdir);
-          document.getElementById('wx-status').textContent = `${temp}°F · ${card} ${wspd} mph${gust ? ' (G' + gust + ')' : ''}`;
-          document.getElementById('wx-detail').textContent = `Birdeye, AR live · Wind from ${wdir}° (${card})`;
-          document.getElementById('btn-live-top').textContent = `${temp}° ${card}`;
-          document.getElementById('log-wind').value = `${card} ${wspd} mph · ${temp}°F`;
-          applyWindMatch(wdir, wspd, false);
-        })
-        .catch(() => {
-          document.getElementById('wx-status').textContent = 'Offline / manual mode';
-          document.getElementById('btn-live-top').textContent = 'Offline';
-        });
+      if (window.AndroidPit && window.AndroidPit.fetchLiveWeather) {
+        window.AndroidPit.fetchLiveWeather();
+      } else {
+        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago`)
+          .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .then(window.onLiveWeather)
+          .catch(() => window.onLiveWeatherError('No signal'));
+      }
     }
 
-    // iOS Safari & Android Chrome Compass Support
+    // Native Android Compass callback + iOS/Chrome Web Compass
+    window.onCompassHeading = function(deg) {
+      state.compassDeg = deg;
+      state.compassActive = true;
+      document.getElementById('compass-readout').textContent = `${deg}° ${degToCompass(deg)}`;
+    };
+
     function handleOrientation(e) {
       let heading = null;
-      if (typeof e.webkitCompassHeading === 'number') {
-        heading = Math.round(e.webkitCompassHeading) % 360;
-      } else if (typeof e.alpha === 'number') {
-        heading = Math.round((360 - e.alpha) % 360);
-      }
-      if (heading !== null && !Number.isNaN(heading)) {
-        state.compassDeg = heading;
-        document.getElementById('compass-readout').textContent = `${heading}° ${degToCompass(heading)}`;
-      }
+      if (typeof e.webkitCompassHeading === 'number') heading = Math.round(e.webkitCompassHeading) % 360;
+      else if (typeof e.alpha === 'number') heading = Math.round((360 - e.alpha) % 360);
+      if (heading !== null && !Number.isNaN(heading)) window.onCompassHeading(heading);
     }
 
     async function enableAndUseCompass() {
+      if (window.AndroidPit && window.AndroidPit.getHeading) {
+        const h = window.AndroidPit.getHeading();
+        if (h >= 0) {
+          state.compassDeg = h;
+          document.getElementById('compass-readout').textContent = `${h}° ${degToCompass(h)}`;
+          document.querySelectorAll('.dir-btn').forEach(x => x.classList.remove('active'));
+          applyWindMatch(h, 12, false);
+          showToast(`Matched wind from ${h}° ${degToCompass(h)}`);
+          return;
+        }
+      }
       if (!state.compassActive) {
         if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
           try {
             const res = await DeviceOrientationEvent.requestPermission();
-            if (res !== 'granted') {
-              showToast('Compass permission denied');
-              return;
-            }
-          } catch {
-            showToast('Compass unavailable on this device');
-            return;
-          }
+            if (res !== 'granted') { showToast('Compass permission denied'); return; }
+          } catch { showToast('Compass unavailable on this device'); return; }
         }
         window.addEventListener('deviceorientationabsolute', handleOrientation, true);
         window.addEventListener('deviceorientation', handleOrientation, true);
@@ -1672,30 +2080,35 @@
         showToast('Compass active — point phone into wind and tap again');
         return;
       }
-      if (state.compassDeg === null) {
-        showToast('Move phone in a figure-8 to calibrate compass');
-        return;
-      }
+      if (state.compassDeg === null) { showToast('Move phone in a figure-8 to calibrate'); return; }
       document.querySelectorAll('.dir-btn').forEach(x => x.classList.remove('active'));
       applyWindMatch(state.compassDeg, 12, false);
       showToast(`Matched wind from ${state.compassDeg}° ${degToCompass(state.compassDeg)}`);
     }
 
-    // Share Spread Link (Native iPhone/Android Share Sheet + Clipboard Fallback)
+    // Share Spread Link (uses live GitHub Pages URL even if shared from the Android APK!)
+    const LIVE_WEB_BASE = 'https://ckimbrough66.github.io/birdeye-pit-decoys/';
     async function shareCurrentSpread() {
-      const url = buildShareUrl();
+      const sid = getScId();
+      const custom = state.customDecoys[customKey()];
+      const base = window.location.protocol === 'file:' ? LIVE_WEB_BASE : window.location.href.split('#')[0];
+      let url = `${base}#p=${state.pitId}&s=${sid}`;
+      if (custom) {
+        const encoded = custom.map(d => `${TYPE_CODE[d.type] || 'd'}${Math.round(d.x - 200)}_${Math.round(d.y - 100)}`).join('.');
+        url += `&c=${encoded}`;
+      }
       const sc = getSc();
-      const isCustom = Boolean(state.customDecoys[state.scenarioId]);
-      const title = isCustom ? `Custom ${sc.short} Spread — Birdeye 24' Pit` : `${sc.title} — Birdeye 24' Pit`;
-      const text = `Check out this decoy spread for the Birdeye 24' Pit (${sc.windLabel}):`;
-      try {
-        window.history.replaceState(null, '', url);
-      } catch {}
+      const title = `${getPit().name}: ${sc.title}`;
+      const text = `Check out this decoy spread for ${getPit().name} (${sc.windLabel}):`;
+      if (window.location.protocol !== 'file:') {
+        try { window.history.replaceState(null, '', url); } catch {}
+      }
+      if (window.AndroidPit && window.AndroidPit.shareLink) {
+        window.AndroidPit.shareLink(title, `${text}\n${url}`);
+        return;
+      }
       if (navigator.share) {
-        try {
-          await navigator.share({ title, text, url });
-          return;
-        } catch {}
+        try { await navigator.share({ title, text, url }); return; } catch {}
       }
       try {
         await navigator.clipboard.writeText(url);
@@ -1705,7 +2118,6 @@
       }
     }
 
-    // Tabs
     function switchTab(tab) {
       state.tab = tab;
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
@@ -1713,14 +2125,20 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     }
 
+    window.onAndroidBack = function() {
+      if (state.tab !== 'spreads') { switchTab('spreads'); return true; }
+      return false;
+    };
+
     // Decoy Bag Persistence
     const BAG_ITEMS = [
-      { key: 'mallards', name: 'Mallard Floaters', sub: 'Standard drakes & hens', def: 36 },
-      { key: 'pintails', name: 'Pintails / Wigeon / Gadwall', sub: 'High-vis white drakes for tails', def: 12 },
-      { key: 'sleepers', name: 'Feeders & Sleepers', sub: 'Upwind calm-edge confidence', def: 12 },
-      { key: 'specks', name: 'Specklebelly Geese', sub: 'Upwind NW family group', def: 18 },
-      { key: 'jerks', name: 'Jerk Rigs / Pulsators', sub: 'Calm-water motion (essential)', def: 2 },
-      { key: 'spinners', name: 'Spinning-Wing Decoys', sub: 'Off on calm/sunny/speck days', def: 2 }
+      { key: 'mallards', name: 'Mallard Floaters', sub: 'Duck Pit main spread', def: 36 },
+      { key: 'pintails', name: 'Pintails / Wigeon / Gadwall', sub: 'High-vis drakes for tails', def: 12 },
+      { key: 'sleepers', name: 'Feeders & Sleepers', sub: 'Upwind & pit-edge hide', def: 12 },
+      { key: 'specks', name: 'Specklebelly Full-Bodies / Floaters', sub: 'Goose Pit & Duck Pit combo', def: 48 },
+      { key: 'snows', name: 'Snow & Blue Windsocks / FB', sub: 'Goose Pit migration teardrop', def: 200 },
+      { key: 'jerks', name: 'Jerk Rigs / Flags / Motion', sub: 'Calm water & distant geese', def: 3 },
+      { key: 'spinners', name: 'Spinning-Wing Decoys', sub: 'Duck Pit only — OFF for geese/calm', def: 2 }
     ];
     function loadBag() {
       try {
@@ -1757,7 +2175,7 @@
       wrap.querySelectorAll('.step-btn').forEach(b => {
         b.addEventListener('click', () => {
           const k = b.dataset.k;
-          const step = (k === 'jerks' || k === 'spinners') ? 1 : 2;
+          const step = k === 'snows' ? 25 : (k === 'jerks' || k === 'spinners') ? 1 : 6;
           bagState[k] = Math.max(0, (bagState[k] || 0) + Number(b.dataset.d) * step);
           localStorage.setItem('birdeye_bag', JSON.stringify(bagState));
           renderBag();
@@ -1765,7 +2183,18 @@
       });
     }
 
-    // Hunt Log Persistence
+    function populateLogSpreadSelect() {
+      const logSel = document.getElementById('log-spread');
+      logSel.innerHTML = '';
+      const p = getPit();
+      p.scenarios.forEach(sc => {
+        const opt = document.createElement('option');
+        opt.value = `${p.name} · ${sc.short}`;
+        opt.textContent = `${p.name} · ${sc.short} (${sc.title})`;
+        logSel.appendChild(opt);
+      });
+    }
+
     function loadLogs() {
       try { return JSON.parse(localStorage.getItem('birdeye_logs') || '[]'); } catch { return []; }
     }
@@ -1797,6 +2226,8 @@
     }
 
     // Event Wiring
+    document.getElementById('btn-pit-duck').addEventListener('click', () => switchPit('duck'));
+    document.getElementById('btn-pit-goose').addEventListener('click', () => switchPit('goose'));
     document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
     document.querySelectorAll('.seg-btn').forEach(b => {
       b.addEventListener('click', () => {
@@ -1832,15 +2263,17 @@
     });
 
     document.getElementById('btn-reset-spread').addEventListener('click', () => {
-      delete state.customDecoys[state.scenarioId];
+      delete state.customDecoys[customKey()];
       document.getElementById('shared-banner').classList.remove('show');
       document.getElementById('drag-readout').textContent = 'Reset to default preset spread';
       renderSpreads();
     });
     document.getElementById('btn-clear-shared').addEventListener('click', () => {
-      delete state.customDecoys[state.scenarioId];
+      delete state.customDecoys[customKey()];
       document.getElementById('shared-banner').classList.remove('show');
-      try { window.history.replaceState(null, '', window.location.href.split('#')[0]); } catch {}
+      if (window.location.protocol !== 'file:') {
+        try { window.history.replaceState(null, '', window.location.href.split('#')[0]); } catch {}
+      }
       renderSpreads();
     });
 
@@ -1850,6 +2283,9 @@
       document.body.classList.toggle('night', state.night);
       document.getElementById('btn-night').classList.toggle('active', state.night);
       document.getElementById('meta-theme').setAttribute('content', state.night ? '#090202' : '#0b110e');
+      if (window.AndroidPit && window.AndroidPit.setNightVision) {
+        window.AndroidPit.setNightVision(state.night);
+      }
     });
     document.getElementById('btn-live-top').addEventListener('click', () => {
       switchTab('wind');
@@ -1868,30 +2304,23 @@
       document.querySelectorAll('.dir-btn').forEach(x => x.classList.remove('active'));
       applyWindMatch(0, 2, false);
     });
-    document.getElementById('btn-speck-pick').addEventListener('click', () => {
+    document.getElementById('btn-special-pick').addEventListener('click', () => {
       document.querySelectorAll('.dir-btn').forEach(x => x.classList.remove('active'));
       applyWindMatch(330, 12, true);
     });
     document.getElementById('btn-lock-compass').addEventListener('click', enableAndUseCompass);
     document.getElementById('btn-open-rec').addEventListener('click', () => {
-      state.scenarioId = state.recScenarioId;
+      state.scenarioByPit[state.pitId] = state.recScenarioId;
       renderSpreads();
       switchTab('spreads');
     });
 
-    const logSel = document.getElementById('log-spread');
-    SCENARIOS.forEach(sc => {
-      const opt = document.createElement('option');
-      opt.value = sc.short;
-      opt.textContent = `${sc.short} — ${sc.title}`;
-      logSel.appendChild(opt);
-    });
     document.getElementById('btn-save-log').addEventListener('click', () => {
       const entry = {
         date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
         wind: document.getElementById('log-wind').value.trim(),
         birds: document.getElementById('log-birds').value.trim(),
-        spread: logSel.value,
+        spread: document.getElementById('log-spread').value,
         notes: document.getElementById('log-notes').value.trim()
       };
       const arr = loadLogs();
@@ -1905,8 +2334,7 @@
 
     // Boot
     loadFromHash();
-    renderSpreads();
-    applyWindMatch(330, 12, false);
+    switchPit(state.pitId);
     renderBag();
     renderLogs();
   </script>
