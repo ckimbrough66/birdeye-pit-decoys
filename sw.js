@@ -1,4 +1,4 @@
-const CACHE_NAME = 'birdeye-pit-v3';
+const CACHE_NAME = 'birdeye-pit-v4';
 const ASSETS = [
   './',
   './index.html',

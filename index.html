@@ -638,6 +638,52 @@
     }
     .motion-ripple { animation: ripple 2.1s ease-out infinite; }
     .motion-ripple-2 { animation: ripple 2.1s ease-out 1.05s infinite; }
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 11px;
+      padding: 7px 10px;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+    .leg-dot {
+      display: inline-block;
+      width: 10px;
+      height: 7px;
+      border-radius: 999px;
+    }
+    .leg-ring {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+    }
+    .leg-mojo {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      position: relative;
+    }
+    .leg-mojo::before, .leg-mojo::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 2px;
+    }
+    .leg-mojo::before { width: 2px; height: 10px; background: #f8fafc; }
+    .leg-mojo::after { width: 8px; height: 5px; background: #facc15; border: 1px solid #854d0e; border-radius: 999px; }
   </style>
 </head>
 <body>
@@ -688,10 +734,11 @@
               <button data-brush="move" type="button" class="brush-btn active">Drag</button>
               <button data-brush="duck" type="button" class="brush-btn">+Mallard</button>
               <button data-brush="sleeper" type="button" class="brush-btn">+Sleeper</button>
+              <button data-brush="motion" type="button" class="brush-btn">+Puller</button>
+              <button data-brush="kicker" type="button" class="brush-btn">+Kicker</button>
+              <button data-brush="spinner" type="button" class="brush-btn">+Mojo</button>
               <button data-brush="goose" type="button" class="brush-btn">+Speck</button>
               <button data-brush="snow" type="button" class="brush-btn">+Snow</button>
-              <button data-brush="motion" type="button" class="brush-btn">+Motion</button>
-              <button data-brush="spinner" type="button" class="brush-btn">+Spin</button>
               <button data-brush="erase" type="button" class="brush-btn">Erase</button>
             </div>
             <div class="edit-hint">
@@ -806,6 +853,8 @@
               <g id="layer-hud"></g>
             </svg>
           </div>
+
+          <div id="map-legend" class="legend-bar"></div>
 
           <div class="layer-strip">
             <button id="btn-edit-mode" type="button" class="layer-chip edit-toggle">Edit / Drag</button>
@@ -1051,23 +1100,26 @@
             count: '4–5 doz Ducks',
             hole: '22–32 yds ESE (30y wide)',
             pit: "All 24' · S end 1st crack",
-            motion: 'Jerk @ 32y · Spinner SE tail',
+            motion: 'Puller + 2 Avian-X Kickers · Mojo SE tail',
             killHole: { x: 420, y: 287, rx: 16, ry: 11, rot: 18, label: 'Kill Hole (22–32y)' },
-            summary: "Highest-percentage cold-front spread in front of your duck pit. Wind quarters off the north end of your 24' pit while a 75–80 yd SE tail pulls ducks off the east timberline straight upwind.",
+            summary: "Highest-percentage cold-front spread in front of your duck pit. Wind quarters off the north end of your 24' pit while a 75–80 yd SE tail with a Mojo pulls ducks off the east timberline straight upwind into your Kickers & Puller.",
             bullets: [
-              'Anchor 12–14 calm sleepers upwind 20–42 yds N/NE of the pit along the NW levee edge.',
-              'Run a bright drake mallard & pintail J-tail from 40 out to 75–80 yds SE—do not push past 85 yds.',
-              "Hold a 25–30 yd wide pocket at 22–32 yds ESE so every shooter across all 24' has clean lanes.",
+              'Anchor 12–14 calm sleepers upwind 20–42 yds N/NE of the pit along the NW levee edge, plus 1–2 Avian-X Bottoms-Up Kickers on the calm inner edge of the pocket.',
+              'Run a bright drake mallard & pintail J-tail from 40 out to 75–80 yds SE with 1–2 Mojos on the downwind tail to grab timberline flocks.',
+              "Hold a 25–30 yd wide pocket at 22–32 yds ESE with your puller on the downwind rim so every shooter across all 24' has clean lanes.",
               'Tuck 6 confidence birds 30–38 yds SSE to frame the downwind lip.'
             ],
-            sun: "Dec sunrise (119° ESE) clears the 210 ft east trees ~25 mins after light. Keep 24' pit lids pulled tight until the shot call; kill spinners in bright sun.",
+            sun: "Dec sunrise (119° ESE) clears the 210 ft east trees ~25 mins after light. Keep 24' pit lids pulled tight until the shot call; kill the Mojos if bright sun flares circling mallards (leave the Avian-X Kickers running!).",
             decoys: [
               ...trail([[406, 251], [422, 255], [438, 261]], 12, 8, 'sleeper', 1, true),
               ...trail([[441, 270], [450, 294], [456, 316], [460, 336]], 20, 11, 'duck', 30, true),
               ...cluster(405, 310, 6, 9, 7, 'duck', 65, true),
+              pt(416, 274, 'kicker', 10, true),
+              pt(432, 278, 'kicker', -12, true),
               pt(426, 293, 'motion', -6, true),
               pt(434, 298, 'motion', 8, true),
-              pt(454, 322, 'spinner', 0, true)
+              pt(454, 322, 'spinner', 0, true),
+              pt(459, 338, 'spinner', 0, true)
             ],
             flights: [
               'M 545 280 C 515 322, 490 365, 456 355 C 438 350, 428 318, 421 291',
@@ -1085,13 +1137,13 @@
             count: '3–4 doz Ducks',
             hole: '22–32 yds ENE (30y wide)',
             pit: "All 24' · N end 1st crack",
-            motion: 'Jerk @ 32y · Spinner NE tail',
+            motion: 'Puller + Avian-X Kickers · Mojo NE tail',
             killHole: { x: 423, y: 270, rx: 16, ry: 11, rot: -12, label: 'Kill Hole (22–32y)' },
-            summary: "Wind quarters off the south end of your 24' pit. Stack a dense blocker raft 25–45 yds SSE and angle an 80-yd visibility tail toward the NE field.",
+            summary: "Wind quarters off the south end of your 24' pit. Stack a dense blocker raft 25–45 yds SSE, put Avian-X Kickers on the inner pocket edge, and angle an 80-yd visibility tail with a Mojo toward the NE field.",
             bullets: [
               'Pack 14–16 sleepers tight at 25–45 yds SSE to block short-stopping behind your south-end shooters.',
-              'Stretch an 80-yd visibility tail ENE toward the NE field to pull east-timber traffic.',
-              "Leave a wide 25–30 yd pocket at 22–32 yds ENE so flocks glide SSW across all 24' of guns.",
+              'Stretch an 80-yd visibility tail ENE toward the NE field with 1–2 Mojos on the far tip to pull east-timber traffic.',
+              "Leave a wide 25–30 yd pocket at 22–32 yds ENE with your puller and 1–2 Avian-X Bottoms-Up Kickers rippling the pocket.",
               'Set 4 sleepers at 28 yds NNE to anchor the upper edge.'
             ],
             sun: 'Facing ENE puts the 119° ESE sunrise off your right shoulder—cleanest visibility on bright mornings.',
@@ -1099,6 +1151,7 @@
               ...cluster(412, 310, 14, 13, 10, 'sleeper', 101, true),
               ...trail([[430, 304], [448, 293], [464, 281], [478, 270]], 18, 10, 'duck', 130, true),
               ...cluster(412, 249, 4, 6, 4.5, 'sleeper', 165, true),
+              pt(418, 284, 'kicker', 12, true),
               pt(428, 273, 'motion', 8, true),
               pt(436, 268, 'motion', -6, true),
               pt(472, 275, 'spinner', 0, true)
@@ -1119,13 +1172,13 @@
             count: '4–5 doz Ducks',
             hole: '22–34 yds ESE (34y funnel)',
             pit: "Balanced across all 24'",
-            motion: '2 Jerk decoys @ 32–40y center',
+            motion: 'Puller center · 2 Avian-X Kickers · Mojo tip',
             killHole: { x: 423, y: 284, rx: 18, ry: 12, rot: 18, label: 'Funnel (22–34y)' },
-            summary: "Textbook 24' pit setup with wind dead at your back. Ducks drop over the east timber and lock straight WNW right down the center funnel.",
+            summary: "Textbook 24' pit setup with wind dead at your back. Ducks drop over the east timber and lock straight WNW right down the center funnel into your Puller & Avian-X Kickers.",
             bullets: [
               'Build two symmetrical wings from 20 out to 70–75 yds ESE holding a wide 30–34 yd center funnel.',
-              'Keep inner shoulders tighter (20–30 yds) and outer tips sparser (55–75 yds) to draw flocks deep.',
-              'Run a jerk-rig pair dead center at 33–41 yds to lock birds onto water ripples.',
+              'Put 2 Avian-X Bottoms-Up Kickers on the inner U-shoulders (22–28 yds) to sell natural feeding splash right in front of the pit.',
+              'Run your puller dead center at 33–41 yds; put an optional Mojo on the outer south tip (pull if sunny birds flare).',
               'Hold fire at 50 yds—on a west wind they will backpedal right into 22 yards.'
             ],
             sun: 'Facing straight ESE looks into sunrise after the 25-min tree shadow ends—keep lids tight and wear dark face masks.',
@@ -1134,8 +1187,11 @@
               ...trail([[406, 302], [426, 311], [446, 321], [462, 330]], 15, 9, 'duck', 230, true),
               ...cluster(410, 262, 5, 6, 4.5, 'sleeper', 260, true),
               ...cluster(405, 298, 5, 6, 4.5, 'sleeper', 275, true),
+              pt(422, 270, 'kicker', -10, true),
+              pt(418, 296, 'kicker', 14, true),
               pt(428, 286, 'motion', -5, true),
-              pt(437, 289, 'motion', 7, true)
+              pt(437, 289, 'motion', 7, true),
+              pt(460, 328, 'spinner', 0, true)
             ],
             flights: [
               'M 555 312 C 515 308, 474 300, 428 286',
@@ -1153,13 +1209,13 @@
             count: '3–4 doz Ducks',
             hole: '24–34 yds SE (crossing)',
             pit: 'South & center hottest',
-            motion: 'Jerk @ 32–38y · No spinner',
+            motion: 'Puller + Avian-X Kicker · Mojos OFF',
             killHole: { x: 417, y: 299, rx: 16, ry: 11, rot: -18, label: 'S-Flank (24–34y)' },
-            summary: 'On an ENE wind into your fixed pit, block the overhead straight-in lane with a dense E/NE mass and push birds into a clean South-Flank crossing hole.',
+            summary: 'On an ENE wind into your fixed pit, block the overhead straight-in lane with a dense E/NE mass and push birds into a clean South-Flank crossing hole anchored by your Puller & Avian-X Kicker.',
             bullets: [
               'Pack 18–22 tight blocker decoys 28–60 yds E/NE so birds cannot land over your pit lids.',
               'Set a 12-bird guide wing 45–75 yds SE to frame a 26–34 yd crossing pocket on your right flank.',
-              'Birds swing south of the spread and cross SW→ENE right across your south/center guns.',
+              'Drop your puller and 1–2 Avian-X Kickers in the SE pocket throat (leave Mojos OFF so birds don\'t stare into the pit).',
               "Put primary callers on the south end of the 24' pit."
             ],
             sun: "Flocks circle behind the curved levee on east winds—brush the BACK lip of the 24' pit flush into levee grass.",
@@ -1167,6 +1223,7 @@
               ...cluster(442, 270, 18, 17, 10, 'duck', 301, true),
               ...trail([[414, 254], [436, 258]], 6, 6, 'sleeper', 325, true),
               ...trail([[434, 322], [449, 333], [460, 342]], 12, 9, 'duck', 340, true),
+              pt(412, 308, 'kicker', 12, true),
               pt(421, 302, 'motion', -6, true),
               pt(429, 297, 'motion', 8, true)
             ],
@@ -1186,13 +1243,13 @@
             count: '3–4 doz Ducks',
             hole: '22–32 yds ENE (crossing)',
             pit: 'North & center hottest',
-            motion: 'Jerk @ 30–38y · No spinner',
+            motion: 'Puller + Avian-X Kicker · Mojos OFF',
             killHole: { x: 421, y: 267, rx: 16, ry: 11, rot: 16, label: 'N-Flank (22–32y)' },
-            summary: 'When an easterly wind shifts slightly south of east (ESE), pack the E/SE blocker wall tight and open a crisp North-Flank crossing hole off the north end of your pit.',
+            summary: 'When an easterly wind shifts slightly south of east (ESE), pack the E/SE blocker wall tight and open a crisp North-Flank crossing hole with your Puller & Avian-X Kicker.',
             bullets: [
               'Pack 18–22 tight blocker decoys 28–60 yds E/SE to kill straight-in overhead flares.',
               'Run a 12-bird outer guide wing 45–75 yds NE/ENE to frame a 22–32 yd left-flank pocket.',
-              'Ducks swing around the north edge and cross NW→ESE across north/center guns.',
+              'Put your puller + Avian-X Kicker inside the ENE pocket (keep Mojos OFF).',
               'Keep north-end shooters ready for first crack past the NW levee corner.'
             ],
             sun: 'Looking slightly NE keeps glare off your right shoulder; keep pit lids closed while birds swing behind the north levee.',
@@ -1200,6 +1257,7 @@
               ...cluster(436, 308, 18, 17, 11, 'duck', 351, true),
               ...trail([[408, 314], [432, 324]], 6, 6, 'sleeper', 375, true),
               ...trail([[444, 262], [460, 267], [474, 272]], 12, 8, 'duck', 390, true),
+              pt(418, 258, 'kicker', -10, true),
               pt(426, 268, 'motion', 6, true),
               pt(434, 271, 'motion', -8, true)
             ],
@@ -1212,21 +1270,21 @@
             id: 'calm',
             short: 'Calm / 36°F',
             kicker: 'Duck Pit · Bluebird Calm (< 5 mph)',
-            title: 'Minimalist Finesse (Zero Spinners)',
+            title: 'Kickers + Puller Finesse (NO Mojos)',
             windLabel: 'Calm < 5 mph',
             windBlowDeg: 45,
             shootDirDeg: 18,
             count: '12–16 Mallards',
             hole: '22–36 yds (35y+ open)',
             pit: 'Keep unused slots CLOSED',
-            motion: 'Jerk cord ONLY (NO spinners)',
+            motion: '2 Avian-X Kickers + Puller (NO Mojos!)',
             killHole: { x: 424, y: 284, rx: 19, ry: 14, rot: 14, label: 'Open Hole (22–36y)' },
-            summary: 'Built for crisp 36°F sunny bluebird mornings. On glassy water, big static spreads look like plastic—run 13 realistic mallards within 25–58 yds and sell it with gentle ripples.',
+            summary: 'This is where your Avian-X Bottoms-Up Kickers shine! On glassy 36°F bluebird mornings, leave Mojos in the bag, strip down to 14 realistic mallards, and let your Kickers + Puller create constant natural feeding splash.',
             bullets: [
-              'Set 3 separated mated pairs (drake + hen 2–3 ft apart at 33–57 yds) plus ONE tight 5-sleeper knot at 26 yds NNE.',
-              'STRICTLY ZERO spinning wings—bright sun off flashing wings flares late-season mallards from 200 yds.',
-              'Pull jerk cord in gentle 2-sec bursts ONLY when birds swing wide.',
-              'Call soft and sparse (single quacks & quiet feed chatter).'
+              'Set 3 separated mated pairs (drake + hen 2–3 ft apart) plus ONE tight 5-sleeper knot at 26 yds NNE.',
+              'Put 2 Avian-X Bottoms-Up Kickers on opposite sides of the open hole—constant butt-up kicking splash fools stale late-December mallards without flashing wings.',
+              'STRICTLY ZERO Mojos in bright sun—flashing blades flare pressured birds from 200 yds.',
+              'Add gentle 2-sec puller tugs when birds swing wide; call soft and sparse.'
             ],
             sun: "A 24' open pit looks like a black bar from overhead in bright sun. Keep roll-tops/lids shut over every unused hole and stay motionless.",
             decoys: [
@@ -1237,8 +1295,9 @@
               pt(449, 313, 'duck', 70, true),
               pt(406, 308, 'sleeper', -25, true),
               pt(411, 305, 'sleeper', 15, true),
-              pt(422, 285, 'motion', -20, true),
-              pt(430, 282, 'motion', 55, true)
+              pt(418, 272, 'kicker', 12, true),
+              pt(434, 296, 'kicker', -18, true),
+              pt(424, 285, 'motion', -20, true)
             ],
             flights: [
               'M 525 255 C 495 278, 470 315, 444 308 C 434 304, 428 293, 425 286',
@@ -1256,14 +1315,14 @@
             count: '3–4 doz Ducks + 16–20 Specks',
             hole: '24–35 yds (18–20y gap)',
             pit: 'N end specks · Center/S ducks',
-            motion: 'Jerk rig · Spinners OFF',
+            motion: 'Puller + Avian-X Kickers · Mojos OFF',
             killHole: { x: 422, y: 293, rx: 17, ry: 11, rot: 16, label: 'Duck Hole (24–35y)' },
-            summary: 'Separate 16–20 specks upwind at 25–52 yds along the NW upwind edge, leaving a clean 18–20 yd water buffer above your 30-yd mallard kill hole.',
+            summary: 'Separate 16–20 specks upwind at 25–52 yds along the NW upwind edge, leaving a clean 18–20 yd water buffer above your mallard kill hole—run Avian-X Kickers & Puller for duck motion without flaring specks.',
             bullets: [
               'Stage 16–20 speck floaters/full-bodies UPWIND 25–52 yds N/NE along the NW upwind edge—never mix geese in the duck pocket.',
               'Hold a clean 18–20 yd empty water gap between the specks and your duck J-hook below.',
-              'Run 3–4 doz mallards/pintails from 32 to 80 yds SE/S to pull east-timber traffic.',
-              'Keep spinning wings OFF whenever specks are flying—they flare hard off flashing wings.'
+              'Run 3–4 doz mallards/pintails from 32 to 80 yds SE/S with 1–2 Avian-X Kickers + Puller in the duck pocket.',
+              'Keep Mojos OFF whenever specks are flying—geese flare hard off spinning wings, but totally tolerate Avian-X Kickers!'
             ],
             sun: "Circling specks inspect straight down into a 24' pit. Brush your roof seamless with the levee grass and keep heads below the rim.",
             decoys: [
@@ -1272,6 +1331,7 @@
               ...trail([[444, 286], [454, 310], [462, 334], [460, 350]], 18, 10, 'duck', 630, true),
               ...cluster(428, 326, 8, 11, 7.5, 'duck', 660, true),
               ...cluster(406, 314, 6, 8.5, 6.5, 'sleeper', 680, true),
+              pt(418, 288, 'kicker', 10, true),
               pt(428, 298, 'motion', -8, true),
               pt(436, 302, 'motion', 6, true)
             ],
@@ -1539,8 +1599,8 @@
       }
     };
 
-    const TYPE_CODE = { duck: 'd', sleeper: 's', motion: 'm', spinner: 'p', goose: 'g', snow: 'w' };
-    const CODE_TYPE = { d: 'duck', s: 'sleeper', m: 'motion', p: 'spinner', g: 'goose', w: 'snow' };
+    const TYPE_CODE = { duck: 'd', sleeper: 's', motion: 'm', kicker: 'k', spinner: 'p', goose: 'g', snow: 'w' };
+    const CODE_TYPE = { d: 'duck', s: 'sleeper', m: 'motion', k: 'kicker', p: 'spinner', g: 'goose', w: 'snow' };
 
     const state = {
       pitId: 'duck',
@@ -1619,7 +1679,7 @@
       if (c) {
         const parsed = [];
         c.split('.').forEach((tok, i) => {
-          const m = tok.match(/^([dsmpgw])(-?\d+)_(-?\d+)$/);
+          const m = tok.match(/^([dsmkpgw])(-?\d+)_(-?\d+)$/);
           if (m) {
             parsed.push({
               type: CODE_TYPE[m[1]] || 'duck',
@@ -1650,6 +1710,27 @@
       return Math.round(Math.hypot(x - pitObj.pit.x, y - pitObj.pit.y) / pitObj.pxPerYd);
     }
 
+    function renderLegend() {
+      const elLeg = document.getElementById('map-legend');
+      if (state.pitId === 'duck') {
+        elLeg.innerHTML = `
+          <span class="leg-item"><i class="leg-dot" style="background:#f8fafc;border:1.5px solid #16a34a;"></i>Mallard</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#d6d3d1;border:1.5px solid #57534e;"></i>Sleeper</span>
+          <span class="leg-item"><i class="leg-ring" style="border:2px dashed #22d3ee;background:rgba(34,211,238,0.18);"></i>Puller (line)</span>
+          <span class="leg-item"><i class="leg-ring" style="border:2px solid #a3e635;background:#f97316;"></i>Avian-X Kicker</span>
+          <span class="leg-item"><i class="leg-mojo"></i>Mojo</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#a8a29e;border:1.5px solid #292524;"></i>Speck</span>
+        `;
+      } else {
+        elLeg.innerHTML = `
+          <span class="leg-item"><i class="leg-dot" style="background:#a8a29e;border:1.5px solid #292524;"></i>Speck</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#ffffff;border:1.5px solid #1e293b;"></i>Snow / Blue</span>
+          <span class="leg-item"><i class="leg-dot" style="background:#d6d3d1;border:1.5px solid #57534e;"></i>Feeder / Pit Hide</span>
+          <span class="leg-item"><i class="leg-ring" style="border:2px dashed #22d3ee;background:rgba(34,211,238,0.18);"></i>Flag / Motion</span>
+        `;
+      }
+    }
+
     function switchPit(pid) {
       if (!PITS[pid]) return;
       state.pitId = pid;
@@ -1662,6 +1743,7 @@
       document.getElementById('terrain-goose').style.display = pid === 'goose' ? 'inline' : 'none';
       document.getElementById('wind-pit-label').textContent = `Wind Matcher · ${p.name}`;
       document.getElementById('btn-special-pick').textContent = p.specialBtnLabel;
+      renderLegend();
       renderSpreads();
       applyWindMatch(330, 12, false);
       populateLogSpreadSelect();
@@ -1831,6 +1913,12 @@
           g.appendChild(el('circle', { cx: 0, cy: 0, r: 5, fill: 'none', stroke: '#22d3ee', 'stroke-width': 1, class: 'motion-ripple-2' }));
           g.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 4.2, ry: 2.5, fill: '#ecfeff', stroke: '#0891b2', 'stroke-width': 1.1 }));
           g.appendChild(el('circle', { cx: 4.2, cy: 0, r: 1.6, fill: '#0e7490' }));
+        } else if (d.type === 'kicker') {
+          // Avian-X Bottoms-Up Kicker (lime splash ripple + orange kicking feet / butt-up)
+          g.appendChild(el('circle', { cx: 0, cy: 0, r: 5, fill: 'none', stroke: '#a3e635', 'stroke-width': 1.35, class: 'motion-ripple' }));
+          g.appendChild(el('circle', { cx: 0, cy: 0, r: 5, fill: 'none', stroke: '#a3e635', 'stroke-width': 1, class: 'motion-ripple-2' }));
+          g.appendChild(el('circle', { cx: 0, cy: 0, r: 3.6, fill: '#f97316', stroke: '#ecfccb', 'stroke-width': 1.2 }));
+          g.appendChild(el('circle', { cx: 0, cy: 0, r: 1.5, fill: '#ffffff' }));
         } else if (d.type === 'spinner') {
           g.appendChild(el('line', { x1: 0, y1: -6.2, x2: 0, y2: 6.2, stroke: '#f8fafc', 'stroke-width': 2.0, 'stroke-linecap': 'round' }));
           g.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 3.9, ry: 2.2, fill: '#facc15', stroke: '#854d0e', 'stroke-width': 1 }));
@@ -2137,8 +2225,9 @@
       { key: 'sleepers', name: 'Feeders & Sleepers', sub: 'Upwind & pit-edge hide', def: 12 },
       { key: 'specks', name: 'Specklebelly Full-Bodies / Floaters', sub: 'Goose Pit & Duck Pit combo', def: 48 },
       { key: 'snows', name: 'Snow & Blue Windsocks / FB', sub: 'Goose Pit migration teardrop', def: 200 },
-      { key: 'jerks', name: 'Jerk Rigs / Flags / Motion', sub: 'Calm water & distant geese', def: 3 },
-      { key: 'spinners', name: 'Spinning-Wing Decoys', sub: 'Duck Pit only — OFF for geese/calm', def: 2 }
+      { key: 'kickers', name: 'Avian-X Bottoms-Up Kickers', sub: 'No-cord feeding splash (great on calm days)', def: 2 },
+      { key: 'jerks', name: 'Pullers / Jerk Rigs / Flags', sub: 'Cord back to pit & goose flags', def: 2 },
+      { key: 'spinners', name: 'Mojos (Spinning-Wing)', sub: 'Downwind tail on windy days — OFF for calm/specks', def: 2 }
     ];
     function loadBag() {
       try {
@@ -2159,7 +2248,7 @@
       let total = 0;
       BAG_ITEMS.forEach(it => {
         const val = bagState[it.key] || 0;
-        if (it.key !== 'jerks' && it.key !== 'spinners') total += val;
+        if (it.key !== 'jerks' && it.key !== 'spinners' && it.key !== 'kickers') total += val;
         const row = document.createElement('div');
         row.className = 'bag-row';
         row.innerHTML = `
@@ -2175,7 +2264,7 @@
       wrap.querySelectorAll('.step-btn').forEach(b => {
         b.addEventListener('click', () => {
           const k = b.dataset.k;
-          const step = k === 'snows' ? 25 : (k === 'jerks' || k === 'spinners') ? 1 : 6;
+          const step = k === 'snows' ? 25 : (k === 'jerks' || k === 'spinners' || k === 'kickers') ? 1 : 6;
           bagState[k] = Math.max(0, (bagState[k] || 0) + Number(b.dataset.d) * step);
           localStorage.setItem('birdeye_bag', JSON.stringify(bagState));
           renderBag();
