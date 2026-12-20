@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Birdeye 24' Pit — Decoy Spread Planner</title>
+  <meta name="description" content="Interactive waterfowl decoy spread planner for the Birdeye, AR 24' Pit (168.4 yd OnX calibrated). Drag & drop decoys, share spreads, check live wind, and use offline." />
+  <meta name="theme-color" content="#0b110e" id="meta-theme" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Birdeye Pit" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #0b110e;
+      --surface: #131d18;
+      --surface-2: #1a2720;
+      --border: #283a30;
+      --text: #f1f5f2;
+      --muted: #9eb2a6;
+      --accent: #f97316;
+      --accent-soft: rgba(249, 115, 22, 0.16);
+      --ok: #22c55e;
+      --warn: #eab308;
+      --sky: #38bdf8;
+      --danger: #ef4444;
+    }
+    body.night {
+      --bg: #090202;
+      --surface: #150505;
+      --surface-2: #200808;
+      --border: #451313;
+      --text: #fca5a5;
+      --muted: #b96b6b;
+      --accent: #dc2626;
+      --accent-soft: rgba(220, 38, 38, 0.22);
+      --ok: #ef4444;
+      --warn: #dc2626;
+      --sky: #f87171;
+      --danger: #dc2626;
+    }
+    body.night svg.map-svg {
+      filter: sepia(100%) hue-rotate(-52deg) saturate(280%) brightness(0.62) contrast(1.15);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Roboto", "Segoe UI", sans-serif;
+      height: 100%;
+      overflow: hidden;
+    }
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 560px;
+      margin: 0 auto;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      background: var(--bg);
+    }
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 10px 12px 8px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .brand { min-width: 0; }
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .pill-btn.share-btn {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.45);
+      color: var(--sky);
+    }
+
+    /* Main Scroll Area */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px 18px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(16px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+      white-space: nowrap;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Scenario Horizontal Strip */
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Card */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .card-pad { padding: 12px; }
+    .map-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .wind-tag {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--sky);
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 8px;
+      border-radius: 7px;
+    }
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .seg-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+    /* Interactive Edit Bar */
+    .edit-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 10px;
+      background: rgba(249, 115, 22, 0.10);
+      border-bottom: 1px solid var(--border);
+    }
+    .edit-bar.show { display: flex; }
+    .brush-row {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .brush-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .brush-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .brush-btn.danger-active {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #ffffff;
+    }
+    .edit-hint {
+      width: 100%;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .map-wrap {
+      background: #1a211c;
+      width: 100%;
+      position: relative;
+    }
+    .map-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .map-svg.editing {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .decoy-node {
+      cursor: pointer;
+    }
+    .map-svg.editing .decoy-node {
+      cursor: grab;
+    }
+    .layer-strip {
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding: 7px 10px;
+      border-top: 1px solid var(--border);
+      scrollbar-width: none;
+      align-items: center;
+    }
+    .layer-strip::-webkit-scrollbar { display: none; }
+    .layer-chip {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .layer-chip.active {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+    .layer-chip.edit-toggle {
+      border-color: rgba(34, 197, 94, 0.55);
+      color: var(--ok);
+    }
+    .layer-chip.edit-toggle.active {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #052e16;
+      font-weight: 800;
+    }
+
+    /* Shared Banner */
+    .shared-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      margin-bottom: 8px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sky);
+    }
+    .shared-banner.show { display: flex; }
+
+    /* Specs Grid */
+    .specs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .spec-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+    .spec-lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .spec-val {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+
+    .sec-kicker {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .sec-title {
+      margin: 2px 0 6px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+    .sec-summary {
+      margin: 0 0 8px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .checklist {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--text);
+    }
+    .checklist li { margin-bottom: 6px; }
+    .sun-callout {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(234, 179, 8, 0.11);
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .sun-callout strong { color: var(--warn); display: block; margin-bottom: 2px; }
+
+    /* Wind Dial Tab */
+    .weather-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+    }
+    .btn-primary {
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .dial-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .dir-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 10px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+    .dir-btn.active {
+      background: var(--sky);
+      border-color: var(--sky);
+      color: #082f49;
+    }
+    .compass-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+    }
+    .rec-card {
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(34, 197, 94, 0.11);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      margin-top: 10px;
+    }
+    .rec-card h3 { margin: 2px 0 4px; font-size: 15px; }
+    .rec-card p { margin: 0 0 10px; font-size: 12.5px; color: var(--muted); line-height: 1.42; }
+
+    /* Bag & Log Tab */
+    .bag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .bag-row:last-child { border-bottom: none; }
+    .bag-name { font-size: 13px; font-weight: 700; }
+    .bag-sub { font-size: 11px; color: var(--muted); }
+    .stepper { display: inline-flex; align-items: center; gap: 8px; }
+    .step-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-val {
+      min-width: 28px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 13px;
+      padding: 8px 10px;
+      font-family: inherit;
+    }
+    .log-item {
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    .log-head {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .log-del {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .install-tip {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .install-tip strong { color: var(--text); }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-ico { font-size: 16px; line-height: 1; }
+
+    @keyframes dashflow { to { stroke-dashoffset: -28; } }
+    .flight-flow { animation: dashflow 1.4s linear infinite; }
+    .wind-flow { animation: dashflow 2.2s linear infinite; }
+    @keyframes ripple {
+      0% { r: 3; opacity: 0.9; }
+      100% { r: 12; opacity: 0; }
+    }
+    .motion-ripple { animation: ripple 2.1s ease-out infinite; }
+    .motion-ripple-2 { animation: ripple 2.1s ease-out 1.05s infinite; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <h1>Birdeye 24' Pit</h1>
+        <p id="top-sub">168.4 yd OnX Lock · St. Francis Basin</p>
+      </div>
+      <div class="top-actions">
+        <button id="btn-share" type="button" class="pill-btn share-btn">Share</button>
+        <button id="btn-live-top" type="button" class="pill-btn">Wind</button>
+        <button id="btn-night" type="button" class="pill-btn">RED</button>
+      </div>
+    </header>
+
+    <!-- Scrollable Main Content -->
+    <main class="content">
+      <!-- TAB 1: SPREADS -->
+      <section id="tab-spreads" class="tab-pane active">
+        <div id="shared-banner" class="shared-banner">
+          <span>Viewing shared custom spread</span>
+          <button id="btn-clear-shared" type="button" class="pill-btn" style="padding:3px 8px;">Reset</button>
+        </div>
+
+        <div id="scenario-chips" class="chip-row"></div>
+
+        <div class="card">
+          <div class="map-toolbar">
+            <span id="wind-tag" class="wind-tag"></span>
+            <div class="seg-group">
+              <button data-view="spread" type="button" class="seg-btn">Spread</button>
+              <button data-view="box" type="button" class="seg-btn active">Pit Area</button>
+              <button data-view="full" type="button" class="seg-btn">Full</button>
+            </div>
+          </div>
+
+          <!-- Interactive Drag & Drop Decoy Builder Bar -->
+          <div id="edit-bar" class="edit-bar">
+            <div class="brush-row">
+              <button data-brush="move" type="button" class="brush-btn active">Drag</button>
+              <button data-brush="duck" type="button" class="brush-btn">+Mallard</button>
+              <button data-brush="sleeper" type="button" class="brush-btn">+Sleeper</button>
+              <button data-brush="motion" type="button" class="brush-btn">+Jerk</button>
+              <button data-brush="spinner" type="button" class="brush-btn">+Spin</button>
+              <button data-brush="goose" type="button" class="brush-btn">+Speck</button>
+              <button data-brush="erase" type="button" class="brush-btn">Erase</button>
+            </div>
+            <div class="edit-hint">
+              <span id="drag-readout">Drag any decoy or tap map to place · Share sends your custom setup!</span>
+              <button id="btn-reset-spread" type="button" class="pill-btn" style="padding:3px 8px;">Reset</button>
+            </div>
+          </div>
+
+          <div class="map-wrap">
+            <svg id="tactical-map" class="map-svg" viewBox="325 192 285 230">
+              <defs>
+                <linearGradient id="impWater" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#3c545c" /><stop offset="100%" stop-color="#2c4149" />
+                </linearGradient>
+                <linearGradient id="westWater" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#4e5954" /><stop offset="100%" stop-color="#3e4b4d" />
+                </linearGradient>
+                <linearGradient id="canalWater" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#384d54" /><stop offset="50%" stop-color="#4b646c" /><stop offset="100%" stop-color="#384d54" />
+                </linearGradient>
+                <linearGradient id="slough" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#35583a" /><stop offset="100%" stop-color="#294630" />
+                </linearGradient>
+                <linearGradient id="field" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#455650" /><stop offset="100%" stop-color="#37494b" />
+                </linearGradient>
+                <pattern id="rows" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(17)">
+                  <line x1="0" y1="0" x2="0" y2="10" stroke="#ffffff" stroke-opacity="0.065" stroke-width="0.9" />
+                </pattern>
+                <pattern id="timber" width="12" height="12" patternUnits="userSpaceOnUse">
+                  <circle cx="4" cy="4" r="3.4" fill="#1b3421" opacity="0.88" />
+                  <circle cx="10" cy="9" r="3.8" fill="#234129" opacity="0.88" />
+                  <circle cx="9" cy="2" r="2.6" fill="#152b1b" opacity="0.72" />
+                </pattern>
+                <marker id="arr-flt" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+                  <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b" />
+                </marker>
+                <marker id="arr-wnd" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                  <path d="M 1 2 L 8.5 5 L 1 8 z" fill="#38bdf8" />
+                </marker>
+                <marker id="arr-sun" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+                  <path d="M 1 2 L 8.5 5 L 1 8 z" fill="#fde047" />
+                </marker>
+              </defs>
+
+              <g id="layer-terrain">
+                <rect x="0" y="0" width="760" height="520" fill="url(#westWater)" />
+                <rect x="0" y="0" width="165" height="404" fill="#525a52" />
+                <rect x="0" y="0" width="165" height="404" fill="url(#rows)" />
+                <rect x="0" y="408" width="142" height="112" fill="url(#impWater)" />
+                <path d="M 240 0 L 650 0 L 520 520 L 185 520 L 210 340 L 395 275 L 385 165 L 240 0 Z" fill="url(#field)" />
+                <path d="M 240 0 L 650 0 L 520 520 L 185 520 L 210 340 L 395 275 L 385 165 L 240 0 Z" fill="url(#rows)" />
+                <path d="M 395 275 C 365 292, 315 304, 265 316 C 225 326, 202 356, 192 408 C 184 448, 184 486, 188 520 L 516 520 L 578 262 L 408 224 L 395 275 Z" fill="url(#impWater)" opacity="0.72" />
+                <path d="M 395 275 C 365 292, 315 304, 265 316 C 225 326, 202 356, 192 408 L 188 520 L 516 520 L 578 262 L 408 224 Z" fill="url(#rows)" />
+                <path d="M 164 78 L 244 175 L 244 282 L 154 335 L 164 78 Z" fill="#413739" />
+                <path d="M 218 0 C 265 48, 330 105, 368 168 C 386 198, 396 238, 393 272 C 350 286, 290 300, 246 312 C 206 322, 180 346, 162 388 L 156 340 C 185 312, 224 294, 242 280 L 242 178 L 172 80 L 172 0 Z" fill="url(#slough)" />
+                <path d="M 158 370 C 175 332, 208 308, 258 295 C 305 282, 348 264, 376 244 C 388 228, 378 196, 354 166 C 324 128, 286 92, 248 54 C 226 32, 202 18, 186 0" fill="none" stroke="#486972" stroke-width="22" stroke-linecap="round" opacity="0.82" />
+                <ellipse cx="332" cy="232" rx="34" ry="18" transform="rotate(-24 332 232)" fill="#43646d" opacity="0.8" />
+                <ellipse cx="298" cy="148" rx="30" ry="16" transform="rotate(36 298 148)" fill="#43646d" opacity="0.78" />
+                <line x1="168" y1="0" x2="142" y2="520" stroke="#7d7262" stroke-width="11" />
+                <line x1="168" y1="0" x2="142" y2="520" stroke="#a39784" stroke-width="3.5" />
+                <line x1="0" y1="406" x2="148" y2="406" stroke="#7d7262" stroke-width="9" />
+                <line x1="0" y1="406" x2="148" y2="406" stroke="#a39784" stroke-width="3" />
+                <path d="M 226 0 C 280 56, 344 114, 376 172 C 394 205, 405 245, 395 275 C 362 292, 304 304, 258 317 C 218 329, 194 360, 185 415 C 179 452, 180 488, 184 520" fill="none" stroke="#7c705c" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M 226 0 C 280 56, 344 114, 376 172 C 394 205, 405 245, 395 275 C 362 292, 304 304, 258 317 C 218 329, 194 360, 185 415 C 179 452, 180 488, 184 520" fill="none" stroke="#b3a48c" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                <line x1="636" y1="0" x2="504" y2="520" stroke="#968a76" stroke-width="5.5" opacity="0.9" />
+                <polygon points="642,0 698,0 566,520 510,520" fill="#1e3c24" />
+                <polygon points="642,0 698,0 566,520 510,520" fill="url(#timber)" />
+                <polygon points="698,0 760,0 760,112 652,520 566,520" fill="url(#canalWater)" />
+                <polygon points="760,112 760,290 698,520 652,520" fill="#291f24" />
+                <polygon points="760,290 760,520 698,520" fill="#4e443f" />
+              </g>
+
+              <g id="layer-ruler"></g>
+              <g id="layer-ranges"></g>
+              <g id="layer-kill-oval"></g>
+              <g id="layer-wind"></g>
+              <g id="layer-flights"></g>
+              <g id="layer-decoys"></g>
+              <g id="layer-blind"></g>
+              <g id="layer-top-labels"></g>
+              <g id="layer-hud"></g>
+            </svg>
+          </div>
+
+          <div class="layer-strip">
+            <button id="btn-edit-mode" type="button" class="layer-chip edit-toggle">Edit / Drag</button>
+            <button data-layer="ruler" type="button" class="layer-chip active">168 yd Line</button>
+            <button data-layer="ranges" type="button" class="layer-chip active">20/30/40y</button>
+            <button data-layer="flights" type="button" class="layer-chip active">Flights</button>
+            <button data-layer="wind" type="button" class="layer-chip active">Wind &amp; Sun</button>
+          </div>
+        </div>
+
+        <div class="specs-grid">
+          <div class="spec-box">
+            <div class="spec-lbl">Decoy Count</div>
+            <div id="sp-count" class="spec-val"></div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-lbl">Kill Hole</div>
+            <div id="sp-hole" class="spec-val"></div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-lbl">24' Pit Lanes</div>
+            <div id="sp-pit" class="spec-val"></div>
+          </div>
+          <div class="spec-box">
+            <div class="spec-lbl">Motion / Spinner</div>
+            <div id="sp-motion" class="spec-val"></div>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div id="det-kicker" class="sec-kicker"></div>
+          <h2 id="det-title" class="sec-title"></h2>
+          <p id="det-summary" class="sec-summary"></p>
+          <ul id="det-bullets" class="checklist"></ul>
+          <div class="sun-callout">
+            <strong>24' Pit Hide &amp; Sun Notes</strong>
+            <span id="det-sun"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: WIND MATCHER & LIVE COMPASS -->
+      <section id="tab-wind" class="tab-pane">
+        <div class="weather-banner">
+          <div>
+            <div class="sec-kicker">Birdeye, AR Live Conditions</div>
+            <div id="wx-status" style="font-size:14px;font-weight:800;margin-top:2px;">Tap Refresh for live wind</div>
+            <div id="wx-detail" style="font-size:11.5px;color:var(--muted);margin-top:2px;">Works 100% offline with manual/compass dial below</div>
+          </div>
+          <button id="btn-fetch-wx" type="button" class="btn-secondary">Refresh</button>
+        </div>
+
+        <div class="card card-pad">
+          <div class="sec-kicker">Wind Direction Matcher</div>
+          <h2 class="sec-title">Where is the wind blowing FROM?</h2>
+          <p class="sec-summary">Tap a wind direction, or point the top of your phone into the wind and tap <strong>Use Compass</strong>.</p>
+
+          <div class="dial-grid">
+            <button class="dir-btn" data-deg="0">N</button>
+            <button class="dir-btn" data-deg="45">NE</button>
+            <button class="dir-btn" data-deg="90">E</button>
+            <button class="dir-btn" data-deg="135">SE</button>
+            <button class="dir-btn" data-deg="180">S</button>
+            <button class="dir-btn" data-deg="225">SW</button>
+            <button class="dir-btn" data-deg="270">W</button>
+            <button class="dir-btn" data-deg="315">NW</button>
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:6px;">
+            <button id="btn-calm-pick" type="button" class="btn-secondary" style="flex:1;">Calm / &lt; 5 mph</button>
+            <button id="btn-speck-pick" type="button" class="btn-secondary" style="flex:1;">Specks Working</button>
+          </div>
+
+          <div class="compass-box">
+            <div>
+              <div class="spec-lbl">Phone Live Compass</div>
+              <div id="compass-readout" style="font-size:16px;font-weight:800;margin-top:2px;">Tap to enable compass</div>
+            </div>
+            <button id="btn-lock-compass" type="button" class="btn-secondary">Use Compass</button>
+          </div>
+
+          <div class="rec-card">
+            <div class="sec-kicker" style="color:var(--ok);">Recommended Spread</div>
+            <h3 id="rec-title">Field J-Hook — Cold Front Classic</h3>
+            <p id="rec-reason"></p>
+            <button id="btn-open-rec" type="button" class="btn-primary">Open This Spread Diagram</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PIT BAG & HUNT LOG -->
+      <section id="tab-bag" class="tab-pane">
+        <div class="install-tip">
+          <strong>Save as an App on iPhone or Android:</strong><br/>
+          • <strong>iPhone (Safari):</strong> Tap the <strong>Share</strong> icon (square with arrow) → <strong>Add to Home Screen</strong>.<br/>
+          • <strong>Android (Chrome):</strong> Tap <strong>⋮ Menu</strong> → <strong>Add to Home screen / Install app</strong>.<br/>
+          Once added, it works <strong>100% offline</strong> in the pit with zero bars.
+        </div>
+
+        <div class="card card-pad">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <div>
+              <div class="sec-kicker">Saved Locally on Phone</div>
+              <h2 class="sec-title" style="margin-bottom:0;">My Pit Decoy Bag</h2>
+            </div>
+            <div id="bag-total" class="wind-tag">0 Decoys</div>
+          </div>
+          <div id="bag-list"></div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="sec-kicker">Birdeye 24' Pit Journal</div>
+          <h2 class="sec-title">Quick Morning Hunt Log</h2>
+          <div class="form-grid">
+            <div class="field">
+              <label for="log-wind">Wind / Weather</label>
+              <input id="log-wind" type="text" placeholder="e.g. NNW 12 · 36°F" />
+            </div>
+            <div class="field">
+              <label for="log-birds">Birds Harvested</label>
+              <input id="log-birds" type="text" placeholder="e.g. 14 mallards, 4 specks" />
+            </div>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="log-spread">Spread Used</label>
+            <select id="log-spread"></select>
+          </div>
+          <div class="field" style="margin-bottom:10px;">
+            <label for="log-notes">Notes (flight lines, flares, spinner)</label>
+            <textarea id="log-notes" rows="2" placeholder="Birds worked off east timber; killed spinners at 7:45..."></textarea>
+          </div>
+          <button id="btn-save-log" type="button" class="btn-primary">Save Hunt Entry</button>
+          <div id="log-entries"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-btn active" data-tab="spreads" type="button">
+        <span class="nav-ico">🗺️</span>
+        <span>Spreads</span>
+      </button>
+      <button class="nav-btn" data-tab="wind" type="button">
+        <span class="nav-ico">🧭</span>
+        <span>Wind Dial</span>
+      </button>
+      <button class="nav-btn" data-tab="bag" type="button">
+        <span class="nav-ico">🦆</span>
+        <span>Bag &amp; Log</span>
+      </button>
+    </nav>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // Register offline Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // EXACT OnX Hunt Calibration: 177.2 px pit-to-timber = 168.4 yards
+    const PX_PER_YD = 177.2 / 168.4;
+    const VIEWS = {
+      spread: { x: 356, y: 215, w: 175, h: 145 },
+      box:    { x: 325, y: 192, w: 285, h: 230 },
+      full:   { x: 0,   y: 0,   w: 760, h: 520 }
+    };
+    const FIELD_BOUNDS = [[408, 224], [552, 260], [508, 405], [364, 362]];
+    const PIT = { x: 395, y: 275, angleDeg: 17.7 };
+    const TIMBER_POINT = { x: 572.2, y: 281 };
+
+    function clampToField(pt, margin = 7) {
+      let x = pt.x, y = pt.y;
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < 4; i++) {
+          const [x1, y1] = FIELD_BOUNDS[i];
+          const [x2, y2] = FIELD_BOUNDS[(i + 1) % 4];
+          const ex = x2 - x1, ey = y2 - y1, len = Math.hypot(ex, ey);
+          const nx = -ey / len, ny = ex / len;
+          const dist = (x - x1) * nx + (y - y1) * ny;
+          if (dist < margin) {
+            x += nx * (margin - dist);
+            y += ny * (margin - dist);
+          }
+        }
+      }
+      return { ...pt, x, y };
+    }
+
+    function seeded(i) {
+      const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+      return v - Math.floor(v);
+    }
+
+    function cluster(cx, cy, count, rx, ry, type, off = 0) {
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const a = (i / count) * Math.PI * 2 + seeded(i + off) * 0.9;
+        const r = 0.22 + 0.78 * Math.sqrt(seeded(i * 3 + off + 7));
+        out.push(clampToField({
+          x: cx + Math.cos(a) * rx * r,
+          y: cy + Math.sin(a) * ry * r,
+          type,
+          jitter: (seeded(i * 5 + off) - 0.5) * 24
+        }, 7));
+      }
+      return out;
+    }
+
+    function trail(points, count, spread, type, off = 100) {
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const t = count === 1 ? 0.5 : i / (count - 1);
+        const seg = t * (points.length - 1);
+        const idx = Math.min(Math.floor(seg), points.length - 2);
+        const frac = seg - idx;
+        const x0 = points[idx][0] + (points[idx + 1][0] - points[idx][0]) * frac;
+        const y0 = points[idx][1] + (points[idx + 1][1] - points[idx][1]) * frac;
+        out.push(clampToField({
+          x: x0 + (seeded(i * 7 + off) - 0.5) * spread,
+          y: y0 + (seeded(i * 11 + off) - 0.5) * spread,
+          type,
+          jitter: (seeded(i * 13 + off) - 0.5) * 26
+        }, 7));
+      }
+      return out;
+    }
+
+    function ptInField(x, y, type, jitter = 0) {
+      return clampToField({ x, y, type, jitter }, 7);
+    }
+
+    const SCENARIOS = [
+      {
+        id: 'nw',
+        short: 'N / NW Wind',
+        kicker: 'Cold Front · N / NNW Wind',
+        title: 'Field J-Hook — Cold Front Classic',
+        windLabel: 'NNW → SSE',
+        windBlowDeg: 70,
+        shootDirDeg: 26,
+        count: '4–5 doz Ducks',
+        hole: '22–32 yds ESE (30y wide)',
+        pit: "All 24' · S end 1st crack",
+        motion: 'Jerk @ 32y · Spinner SE tail',
+        killHole: { x: 420, y: 287, rx: 16, ry: 11, rot: 18, label: 'Kill Hole (22–32y)' },
+        summary: "Highest-percentage cold-front spread in front of your pit. Wind quarters off the north end of your 24' pit while a 75–80 yd SE tail pulls ducks off the east timberline straight upwind.",
+        bullets: [
+          'Anchor 12–14 calm sleepers upwind 20–42 yds N/NE of the pit along the NW levee edge.',
+          'Run a bright drake mallard & pintail J-tail from 40 out to 75–80 yds SE—do not push past 85 yds.',
+          "Hold a 25–30 yd wide pocket at 22–32 yds ESE so every shooter across all 24' has clean lanes.",
+          'Tuck 6 confidence birds 30–38 yds SSE to frame the downwind lip.'
+        ],
+        sun: "Dec sunrise (119° ESE) clears the 210 ft east trees ~25 mins after light. Keep 24' pit lids pulled tight until the shot call; kill spinners in bright sun.",
+        decoys: [
+          ...trail([[406, 251], [422, 255], [438, 261]], 12, 8, 'sleeper', 1),
+          ...trail([[441, 270], [450, 294], [456, 316], [460, 336]], 20, 11, 'duck', 30),
+          ...cluster(405, 310, 6, 9, 7, 'duck', 65),
+          ptInField(426, 293, 'motion', -6),
+          ptInField(434, 298, 'motion', 8),
+          ptInField(454, 322, 'spinner', 0)
+        ],
+        flights: [
+          'M 545 280 C 515 322, 490 365, 456 355 C 438 350, 428 318, 421 291',
+          'M 505 395 C 470 375, 442 336, 423 294'
+        ]
+      },
+      {
+        id: 'sw',
+        short: 'S / SW Wind',
+        kicker: 'Warm Front · S / SSW Wind',
+        title: 'Reverse-J NE Pocket',
+        windLabel: 'SSW → NNE',
+        windBlowDeg: 292,
+        shootDirDeg: -10,
+        count: '3–4 doz Ducks',
+        hole: '22–32 yds ENE (30y wide)',
+        pit: "All 24' · N end 1st crack",
+        motion: 'Jerk @ 32y · Spinner NE tail',
+        killHole: { x: 423, y: 270, rx: 16, ry: 11, rot: -12, label: 'Kill Hole (22–32y)' },
+        summary: "Wind quarters off the south end of your 24' pit. Stack a dense blocker raft 25–45 yds SSE and angle an 80-yd visibility tail toward the NE field.",
+        bullets: [
+          'Pack 14–16 sleepers tight at 25–45 yds SSE to block short-stopping behind your south-end shooters.',
+          'Stretch an 80-yd visibility tail ENE toward the NE field to pull east-timber traffic.',
+          "Leave a wide 25–30 yd pocket at 22–32 yds ENE so flocks glide SSW across all 24' of guns.",
+          'Set 4 sleepers at 28 yds NNE to anchor the upper edge.'
+        ],
+        sun: 'Facing ENE puts the 119° ESE sunrise off your right shoulder—cleanest visibility on bright mornings.',
+        decoys: [
+          ...cluster(412, 310, 14, 13, 10, 'sleeper', 101),
+          ...trail([[430, 304], [448, 293], [464, 281], [478, 270]], 18, 10, 'duck', 130),
+          ...cluster(412, 249, 4, 6, 4.5, 'sleeper', 165),
+          ptInField(428, 273, 'motion', 8),
+          ptInField(436, 268, 'motion', -6),
+          ptInField(472, 275, 'spinner', 0)
+        ],
+        flights: [
+          'M 545 235 C 510 234, 470 236, 444 252 C 434 258, 428 263, 424 268',
+          'M 465 198 C 454 222, 440 245, 426 266'
+        ]
+      },
+      {
+        id: 'w',
+        short: 'W / WNW Wind',
+        kicker: 'Wind Dead at Pit Back · W / WNW',
+        title: 'Classic Horseshoe / U-Spread',
+        windLabel: 'WNW → ESE',
+        windBlowDeg: 18,
+        shootDirDeg: 18,
+        count: '4–5 doz Ducks',
+        hole: '22–34 yds ESE (34y funnel)',
+        pit: "Balanced across all 24'",
+        motion: '2 Jerk decoys @ 32–40y center',
+        killHole: { x: 423, y: 284, rx: 18, ry: 12, rot: 18, label: 'Funnel (22–34y)' },
+        summary: "Textbook 24' pit setup with wind dead at your back. Ducks drop over the 168.4-yd east timber and lock straight WNW right down the center funnel.",
+        bullets: [
+          'Build two symmetrical wings from 20 out to 70–75 yds ESE holding a wide 30–34 yd center funnel.',
+          'Keep inner shoulders tighter (20–30 yds) and outer tips sparser (55–75 yds) to draw flocks deep.',
+          'Run a jerk-rig pair dead center at 33–41 yds to lock birds onto water ripples.',
+          'Hold fire at 50 yds—on a west wind they will backpedal right into 22 yards.'
+        ],
+        sun: 'Facing straight ESE looks into sunrise after the 25-min tree shadow ends—keep lids tight and wear dark face masks.',
+        decoys: [
+          ...trail([[412, 256], [434, 262], [454, 268], [472, 274]], 15, 8, 'duck', 201),
+          ...trail([[406, 302], [426, 311], [446, 321], [462, 330]], 15, 9, 'duck', 230),
+          ...cluster(410, 262, 5, 6, 4.5, 'sleeper', 260),
+          ...cluster(405, 298, 5, 6, 4.5, 'sleeper', 275),
+          ptInField(428, 286, 'motion', -5),
+          ptInField(437, 289, 'motion', 7)
+        ],
+        flights: [
+          'M 555 312 C 515 308, 474 300, 428 286',
+          'M 535 362 C 495 338, 464 306, 428 288'
+        ]
+      },
+      {
+        id: 'ene',
+        short: 'E / ENE Wind',
+        kicker: 'Wind in Face · Fixed 24\' Pit',
+        title: 'South-Flank Crossing (ENE Wind)',
+        windLabel: 'ENE → WSW',
+        windBlowDeg: 158,
+        shootDirDeg: 47,
+        count: '3–4 doz Ducks',
+        hole: '24–34 yds SE (crossing)',
+        pit: 'South & center hottest',
+        motion: 'Jerk @ 32–38y · No spinner',
+        killHole: { x: 417, y: 299, rx: 16, ry: 11, rot: -18, label: 'S-Flank (24–34y)' },
+        summary: "On an ENE wind into your fixed pit, block the overhead straight-in lane with a dense E/NE mass and push birds into a clean South-Flank crossing hole.",
+        bullets: [
+          'Pack 18–22 tight blocker decoys 28–60 yds E/NE so birds cannot land over your pit lids.',
+          'Set a 12-bird guide wing 45–75 yds SE to frame a 26–34 yd crossing pocket on your right flank.',
+          'Birds swing south of the spread and cross SW→ENE right across your south/center guns.',
+          "Put primary callers on the south end of the 24' pit."
+        ],
+        sun: "Flocks circle behind the curved levee on east winds—brush the BACK lip of the 24' pit flush into levee grass.",
+        decoys: [
+          ...cluster(442, 270, 18, 17, 10, 'duck', 301),
+          ...trail([[414, 254], [436, 258]], 6, 6, 'sleeper', 325),
+          ...trail([[434, 322], [449, 333], [460, 342]], 12, 9, 'duck', 340),
+          ptInField(421, 302, 'motion', -6),
+          ptInField(429, 297, 'motion', 8)
+        ],
+        flights: [
+          'M 358 375 C 380 355, 400 330, 416 302',
+          'M 412 390 C 418 360, 420 330, 418 304'
+        ]
+      },
+      {
+        id: 'ese',
+        short: 'E / ESE Wind',
+        kicker: 'Wind in Face · Fixed 24\' Pit',
+        title: 'North-Flank Crossing (ESE Wind)',
+        windLabel: 'ESE → WNW',
+        windBlowDeg: 204,
+        shootDirDeg: -16,
+        count: '3–4 doz Ducks',
+        hole: '22–32 yds ENE (crossing)',
+        pit: 'North & center hottest',
+        motion: 'Jerk @ 30–38y · No spinner',
+        killHole: { x: 421, y: 267, rx: 16, ry: 11, rot: 16, label: 'N-Flank (22–32y)' },
+        summary: 'When an easterly wind shifts slightly south of east (ESE), pack the E/SE blocker wall tight and open a crisp North-Flank crossing hole off the north end of your pit.',
+        bullets: [
+          'Pack 18–22 tight blocker decoys 28–60 yds E/SE to kill straight-in overhead flares.',
+          'Run a 12-bird outer guide wing 45–75 yds NE/ENE to frame a 22–32 yd left-flank pocket.',
+          'Ducks swing around the north edge and cross NW→ESE across north/center guns.',
+          'Keep north-end shooters ready for first crack past the NW levee corner.'
+        ],
+        sun: 'Looking slightly NE keeps glare off your right shoulder; keep pit lids closed while birds swing behind the north levee.',
+        decoys: [
+          ...cluster(436, 308, 18, 17, 11, 'duck', 351),
+          ...trail([[408, 314], [432, 324]], 6, 6, 'sleeper', 375),
+          ...trail([[444, 262], [460, 267], [474, 272]], 12, 8, 'duck', 390),
+          ptInField(426, 268, 'motion', 6),
+          ptInField(434, 271, 'motion', -8)
+        ],
+        flights: [
+          'M 378 205 C 398 225, 412 246, 420 264',
+          'M 432 202 C 428 226, 425 246, 422 263'
+        ]
+      },
+      {
+        id: 'calm',
+        short: 'Calm / 36°F',
+        kicker: 'Bluebird Calm · Light / Variable < 5 mph',
+        title: 'Minimalist Finesse (Zero Spinners)',
+        windLabel: 'Calm < 5 mph',
+        windBlowDeg: 45,
+        shootDirDeg: 18,
+        count: '12–16 Mallards',
+        hole: '22–36 yds (35y+ open)',
+        pit: 'Keep unused slots CLOSED',
+        motion: 'Jerk cord ONLY (NO spinners)',
+        killHole: { x: 424, y: 284, rx: 19, ry: 14, rot: 14, label: 'Open Hole (22–36y)' },
+        summary: 'Built for crisp 36°F sunny bluebird mornings. On glassy water, big static spreads look like plastic—run 13 realistic mallards within 25–58 yds and sell it with gentle ripples.',
+        bullets: [
+          'Set 3 separated mated pairs (drake + hen 2–3 ft apart at 33–57 yds) plus ONE tight 5-sleeper knot at 26 yds NNE.',
+          'STRICTLY ZERO spinning wings—bright sun off flashing wings flares late-season mallards from 200 yds.',
+          'Pull jerk cord in gentle 2-sec bursts ONLY when birds swing wide.',
+          'Call soft and sparse (single quacks & quiet feed chatter).'
+        ],
+        sun: "A 24' open pit looks like a black bar from overhead in bright sun. Keep roll-tops/lids shut over every unused hole and stay motionless.",
+        decoys: [
+          ...cluster(412, 254, 5, 6.5, 4.5, 'sleeper', 501),
+          ptInField(446, 268, 'duck', 35),
+          ptInField(451, 271, 'duck', -40),
+          ptInField(444, 310, 'duck', 110),
+          ptInField(449, 313, 'duck', 70),
+          ptInField(406, 308, 'sleeper', -25),
+          ptInField(411, 305, 'sleeper', 15),
+          ptInField(422, 285, 'motion', -20),
+          ptInField(430, 282, 'motion', 55)
+        ],
+        flights: [
+          'M 525 255 C 495 278, 470 315, 444 308 C 434 304, 428 293, 425 286',
+          'M 490 365 C 460 345, 442 315, 427 288'
+        ]
+      },
+      {
+        id: 'specks',
+        short: 'Ducks + Specks',
+        kicker: 'Cold Front Combo · Geese + Ducks',
+        title: 'Dual-Zone Mallard & Speck Spread',
+        windLabel: 'NNW → SSE',
+        windBlowDeg: 70,
+        shootDirDeg: 32,
+        count: '3–4 doz Ducks + 16–20 Specks',
+        hole: '24–35 yds (18–20y gap)',
+        pit: 'N end specks · Center/S ducks',
+        motion: 'Jerk rig · Spinners OFF',
+        killHole: { x: 422, y: 293, rx: 17, ry: 11, rot: 16, label: 'Duck Hole (24–35y)' },
+        summary: 'Separate 16–20 specks upwind at 25–52 yds along the NW upwind edge, leaving a clean 18–20 yd water buffer above your 30-yd mallard kill hole.',
+        bullets: [
+          'Stage 16–20 speck floaters/full-bodies UPWIND 25–52 yds N/NE along the NW upwind edge—never mix geese in the duck pocket.',
+          'Hold a clean 18–20 yd empty water gap between the specks and your duck J-hook below.',
+          'Run 3–4 doz mallards/pintails from 32 to 80 yds SE/S to pull east-timber traffic.',
+          'Keep spinning wings OFF whenever specks are flying—they flare hard off flashing wings.'
+        ],
+        sun: "Circling specks inspect straight down into a 24' pit. Brush your roof seamless with the levee grass and keep heads below the rim.",
+        decoys: [
+          ...cluster(416, 248, 10, 13, 6, 'goose', 601),
+          ...cluster(442, 256, 6, 9.5, 5.5, 'goose', 615),
+          ...trail([[444, 286], [454, 310], [462, 334], [460, 350]], 18, 10, 'duck', 630),
+          ...cluster(428, 326, 8, 11, 7.5, 'duck', 660),
+          ...cluster(406, 314, 6, 8.5, 6.5, 'sleeper', 680),
+          ptInField(428, 298, 'motion', -8),
+          ptInField(436, 302, 'motion', 6)
+        ],
+        flights: [
+          'M 525 358 C 490 370, 446 355, 425 297',
+          'M 500 208 C 480 232, 460 250, 434 262'
+        ]
+      }
+    ];
+
+    const TYPE_CODE = { duck: 'd', sleeper: 's', motion: 'm', spinner: 'p', goose: 'g' };
+    const CODE_TYPE = { d: 'duck', s: 'sleeper', m: 'motion', p: 'spinner', g: 'goose' };
+
+    const state = {
+      tab: 'spreads',
+      scenarioId: 'nw',
+      viewMode: 'box',
+      night: false,
+      editMode: false,
+      brush: 'move',
+      customDecoys: {}, // scenarioId -> array of decoy objects
+      isSharedLoad: false,
+      draggingIdx: -1,
+      compassDeg: null,
+      compassActive: false,
+      recScenarioId: 'nw',
+      layers: { ruler: true, ranges: true, flights: true, wind: true }
+    };
+
+    const ns = 'http://www.w3.org/2000/svg';
+    const svgEl = document.getElementById('tactical-map');
+    function el(tag, attrs = {}, text = null) {
+      const n = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+      if (text !== null) n.textContent = text;
+      return n;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+    }
+
+    function getSc(id = state.scenarioId) {
+      return SCENARIOS.find(s => s.id === id) || SCENARIOS[0];
+    }
+
+    function getActiveDecoys(id = state.scenarioId) {
+      if (state.customDecoys[id]) return state.customDecoys[id];
+      return getSc(id).decoys.map(d => ({ ...d }));
+    }
+
+    function ensureEditableDecoys() {
+      if (!state.customDecoys[state.scenarioId]) {
+        state.customDecoys[state.scenarioId] = getSc().decoys.map(d => ({ ...d }));
+      }
+      return state.customDecoys[state.scenarioId];
+    }
+
+    // URL Hash Share Encoding (#s=<id> or #s=<id>&c=<compact coords>)
+    function buildShareUrl() {
+      const base = window.location.href.split('#')[0];
+      const custom = state.customDecoys[state.scenarioId];
+      if (!custom) return `${base}#s=${state.scenarioId}`;
+      const encoded = custom.map(d => `${TYPE_CODE[d.type] || 'd'}${Math.round(d.x - 300)}_${Math.round(d.y - 150)}`).join('.');
+      return `${base}#s=${state.scenarioId}&c=${encoded}`;
+    }
+
+    function loadFromHash() {
+      const h = window.location.hash.replace(/^#/, '');
+      if (!h) return;
+      const params = new URLSearchParams(h);
+      const sid = params.get('s');
+      if (sid && SCENARIOS.some(s => s.id === sid)) {
+        state.scenarioId = sid;
+      }
+      const c = params.get('c');
+      if (c) {
+        const parsed = [];
+        c.split('.').forEach((tok, i) => {
+          const m = tok.match(/^([dsmpg])(-?\d+)_(-?\d+)$/);
+          if (m) {
+            parsed.push({
+              type: CODE_TYPE[m[1]] || 'duck',
+              x: Number(m[2]) + 300,
+              y: Number(m[3]) + 150,
+              jitter: (seeded(i * 9) - 0.5) * 20
+            });
+          }
+        });
+        if (parsed.length) {
+          state.customDecoys[state.scenarioId] = parsed;
+          state.isSharedLoad = true;
+          document.getElementById('shared-banner').classList.add('show');
+        }
+      }
+    }
+
+    function clientToSvg(clientX, clientY) {
+      const pt = svgEl.createSVGPoint();
+      pt.x = clientX;
+      pt.y = clientY;
+      const ctm = svgEl.getScreenCTM();
+      if (!ctm) return { x: PIT.x, y: PIT.y };
+      const res = pt.matrixTransform(ctm.inverse());
+      return { x: res.x, y: res.y };
+    }
+
+    function yardsFromPit(x, y) {
+      return Math.round(Math.hypot(x - PIT.x, y - PIT.y) / PX_PER_YD);
+    }
+
+    function renderChips() {
+      const wrap = document.getElementById('scenario-chips');
+      wrap.innerHTML = '';
+      SCENARIOS.forEach(sc => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'chip' + (sc.id === state.scenarioId ? ' active' : '');
+        const editedMark = state.customDecoys[sc.id] ? ' •' : '';
+        b.textContent = sc.short + editedMark;
+        b.addEventListener('click', () => {
+          state.scenarioId = sc.id;
+          renderSpreads();
+        });
+        wrap.appendChild(b);
+      });
+    }
+
+    function drawMap() {
+      const sc = getSc();
+      const decoys = getActiveDecoys();
+      const vb = VIEWS[state.viewMode] || VIEWS.box;
+      svgEl.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+      svgEl.classList.toggle('editing', state.editMode);
+      const sr = vb.w / 760;
+
+      const ids = ['layer-ruler','layer-ranges','layer-kill-oval','layer-wind','layer-flights','layer-decoys','layer-blind','layer-top-labels','layer-hud'];
+      const G = {};
+      ids.forEach(id => { G[id] = document.getElementById(id); G[id].innerHTML = ''; });
+
+      if (state.layers.ruler) {
+        G['layer-ruler'].appendChild(el('line', {
+          x1: PIT.x, y1: PIT.y, x2: TIMBER_POINT.x, y2: TIMBER_POINT.y,
+          stroke: '#ef4444', 'stroke-width': 2 * sr, 'stroke-opacity': '0.82',
+          'stroke-dasharray': `${6 * sr} ${4 * sr}`
+        }));
+        G['layer-ruler'].appendChild(el('circle', {
+          cx: TIMBER_POINT.x, cy: TIMBER_POINT.y, r: 4 * sr,
+          fill: '#ef4444', stroke: '#ffffff', 'stroke-width': 1.2 * sr
+        }));
+        if (state.viewMode !== 'spread') {
+          G['layer-ruler'].appendChild(el('text', {
+            x: 528, y: 274, 'text-anchor': 'middle', fill: '#fecaca',
+            'font-size': 12.5 * sr, 'font-weight': '700',
+            'paint-order': 'stroke', stroke: '#450a0a', 'stroke-width': 3.2 * sr
+          }, '168.4 yd'));
+        }
+      }
+
+      if (state.layers.ranges) {
+        const bx = PIT.x, by = PIT.y;
+        const fr = (sc.shootDirDeg * Math.PI) / 180;
+        const ha = (48 * Math.PI) / 180;
+        const mr = 40 * PX_PER_YD;
+        G['layer-ranges'].appendChild(el('path', {
+          d: `M ${bx} ${by} L ${bx + Math.cos(fr - ha) * mr} ${by + Math.sin(fr - ha) * mr} A ${mr} ${mr} 0 0 1 ${bx + Math.cos(fr + ha) * mr} ${by + Math.sin(fr + ha) * mr} Z`,
+          fill: '#f97316', 'fill-opacity': '0.10',
+          stroke: '#fb923c', 'stroke-opacity': '0.40',
+          'stroke-width': 1.1 * sr, 'stroke-dasharray': `${4 * sr} ${3 * sr}`
+        }));
+        const rings = state.viewMode === 'spread' ? [20, 30, 40, 60] : [20, 30, 40, 60, 80];
+        rings.forEach(yds => {
+          const r = yds * PX_PER_YD;
+          G['layer-ranges'].appendChild(el('circle', {
+            cx: bx, cy: by, r, fill: 'none',
+            stroke: yds <= 40 ? '#e2e8f0' : '#94a3b8',
+            'stroke-opacity': (yds === 30 || yds === 40) ? '0.48' : '0.26',
+            'stroke-width': (yds === 40 ? 1.3 : 1) * sr,
+            'stroke-dasharray': `${4 * sr} ${4 * sr}`
+          }));
+          const angMap = { 20: -142, 30: -148, 40: -154, 60: 112, 80: 106 };
+          const ar = (angMap[yds] * Math.PI) / 180;
+          G['layer-top-labels'].appendChild(el('text', {
+            x: bx + Math.cos(ar) * r, y: by + Math.sin(ar) * r,
+            'text-anchor': 'middle', 'dominant-baseline': 'middle',
+            fill: '#e2e8f0', 'font-size': 12 * sr, 'font-weight': '700',
+            'paint-order': 'stroke', stroke: '#0f172a', 'stroke-width': 3 * sr
+          }, `${yds}y`));
+        });
+      }
+
+      const kh = sc.killHole;
+      G['layer-kill-oval'].appendChild(el('ellipse', {
+        cx: kh.x, cy: kh.y, rx: kh.rx, ry: kh.ry,
+        transform: `rotate(${kh.rot} ${kh.x} ${kh.y})`,
+        fill: '#4ade80', 'fill-opacity': '0.19',
+        stroke: '#4ade80', 'stroke-width': 1.8 * sr,
+        'stroke-dasharray': `${5 * sr} ${3.5 * sr}`
+      }));
+      G['layer-top-labels'].appendChild(el('text', {
+        x: kh.x, y: kh.y - kh.ry - 2.5 * sr, 'text-anchor': 'middle',
+        fill: '#bbf7d0', 'font-size': 12.5 * sr, 'font-weight': '700',
+        'paint-order': 'stroke', stroke: '#052e16', 'stroke-width': 3.5 * sr
+      }, kh.label));
+
+      if (state.layers.wind) {
+        if (sc.id !== 'calm') {
+          const rad = (sc.windBlowDeg * Math.PI) / 180;
+          const dx = Math.cos(rad), dy = Math.sin(rad), px = -dy, py = dx;
+          const cx = vb.x + vb.w * 0.5, cy = vb.y + vb.h * 0.5, span = vb.w * 0.16;
+          [-1, 0, 1].forEach(off => {
+            const ox = cx + px * off * (vb.h * 0.30) - dx * (vb.w * 0.30);
+            const oy = cy + py * off * (vb.h * 0.30) - dy * (vb.w * 0.30);
+            G['layer-wind'].appendChild(el('line', {
+              x1: ox, y1: oy, x2: ox + dx * span, y2: oy + dy * span,
+              stroke: '#38bdf8', 'stroke-width': 2.3 * sr, 'stroke-opacity': '0.86',
+              'stroke-dasharray': `${8 * sr} ${6 * sr}`, 'marker-end': 'url(#arr-wnd)',
+              class: 'wind-flow'
+            }));
+          });
+        }
+        const sx = vb.x + vb.w - 26 * sr, sy = vb.y + vb.h * 0.68, sa = (29 * Math.PI) / 180;
+        G['layer-wind'].appendChild(el('circle', {
+          cx: sx, cy: sy, r: 8 * sr, fill: '#fde047', stroke: '#ca8a04', 'stroke-width': 1.4 * sr
+        }));
+        G['layer-wind'].appendChild(el('line', {
+          x1: sx - Math.cos(sa) * 11 * sr, y1: sy - Math.sin(sa) * 11 * sr,
+          x2: sx - Math.cos(sa) * 38 * sr, y2: sy - Math.sin(sa) * 38 * sr,
+          stroke: '#fde047', 'stroke-width': 2 * sr, 'stroke-dasharray': `${4 * sr} ${3 * sr}`,
+          'marker-end': 'url(#arr-sun)'
+        }));
+        G['layer-wind'].appendChild(el('text', {
+          x: sx - 3 * sr, y: sy + 18 * sr, 'text-anchor': 'end', fill: '#fef08a',
+          'font-size': 12 * sr, 'font-weight': '600',
+          'paint-order': 'stroke', stroke: '#1c1917', 'stroke-width': 3 * sr
+        }, 'Sunrise (ESE)'));
+      }
+
+      if (state.layers.flights) {
+        sc.flights.forEach(d => {
+          G['layer-flights'].appendChild(el('path', {
+            d, fill: 'none', stroke: '#f59e0b', 'stroke-width': 2.5 * sr,
+            'stroke-opacity': '0.92', 'stroke-dasharray': `${8 * sr} ${5 * sr}`,
+            'marker-end': 'url(#arr-flt)', class: 'flight-flow'
+          }));
+        });
+      }
+
+      // Dynamic Jerk Rig Line connecting Pit -> all motion decoys
+      const motions = decoys.filter(d => d.type === 'motion');
+      if (motions.length) {
+        const pts = [[PIT.x, PIT.y], ...motions.map(m => [m.x, m.y])].map(p => p.join(',')).join(' ');
+        G['layer-decoys'].appendChild(el('polyline', {
+          points: pts, fill: 'none', stroke: '#22d3ee', 'stroke-width': 1.2 * sr,
+          'stroke-opacity': '0.84', 'stroke-dasharray': `${3 * sr} ${3 * sr}`
+        }));
+      }
+
+      // Decoys (interactive when Edit Mode is on!)
+      const faceWind = sc.windBlowDeg + 180;
+      const ds = state.viewMode === 'spread' ? 0.60 : state.viewMode === 'box' ? 0.70 : 0.90;
+      decoys.forEach((d, idx) => {
+        const g = el('g', {
+          class: 'decoy-node',
+          'data-idx': idx,
+          transform: `translate(${d.x.toFixed(1)},${d.y.toFixed(1)}) rotate(${(faceWind + (d.jitter || 0)).toFixed(1)}) scale(${ds})`
+        });
+        // Larger invisible touch hit target for cold fingers on iPhone/Android!
+        g.appendChild(el('circle', { cx: 0, cy: 0, r: 9.5, fill: 'transparent' }));
+        if (d.type === 'motion') {
+          g.appendChild(el('circle', { cx: 0, cy: 0, r: 5, fill: 'none', stroke: '#22d3ee', 'stroke-width': 1.3, class: 'motion-ripple' }));
+          g.appendChild(el('circle', { cx: 0, cy: 0, r: 5, fill: 'none', stroke: '#22d3ee', 'stroke-width': 1, class: 'motion-ripple-2' }));
+          g.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 4.2, ry: 2.5, fill: '#ecfeff', stroke: '#0891b2', 'stroke-width': 1.1 }));
+          g.appendChild(el('circle', { cx: 4.2, cy: 0, r: 1.6, fill: '#0e7490' }));
+        } else if (d.type === 'spinner') {
+          g.appendChild(el('line', { x1: 0, y1: -6.2, x2: 0, y2: 6.2, stroke: '#f8fafc', 'stroke-width': 2.0, 'stroke-linecap': 'round' }));
+          g.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 3.9, ry: 2.2, fill: '#facc15', stroke: '#854d0e', 'stroke-width': 1 }));
+          g.appendChild(el('circle', { cx: 3.9, cy: 0, r: 1.5, fill: '#15803d' }));
+        } else if (d.type === 'goose') {
+          g.appendChild(el('ellipse', { cx: -0.5, cy: 0, rx: 5.8, ry: 3.2, fill: '#a8a29e', stroke: '#292524', 'stroke-width': 1.1 }));
+          g.appendChild(el('ellipse', { cx: -1, cy: 0, rx: 2.8, ry: 1.6, fill: '#44403c', opacity: '0.65' }));
+          g.appendChild(el('circle', { cx: 5.8, cy: 0, r: 1.85, fill: '#57534e', stroke: '#f5f5f4', 'stroke-width': 0.7 }));
+        } else if (d.type === 'sleeper') {
+          g.appendChild(el('ellipse', { cx: 0, cy: 0, rx: 3.7, ry: 2.3, fill: '#d6d3d1', stroke: '#57534e', 'stroke-width': 1 }));
+          g.appendChild(el('circle', { cx: 2.6, cy: 0.5, r: 1.2, fill: '#44403c' }));
+        } else {
+          g.appendChild(el('ellipse', { cx: -0.5, cy: 0, rx: 4.0, ry: 2.3, fill: '#f8fafc', stroke: '#334155', 'stroke-width': 0.9 }));
+          g.appendChild(el('circle', { cx: 3.8, cy: 0, r: 1.55, fill: '#16a34a' }));
+        }
+        G['layer-decoys'].appendChild(g);
+      });
+
+      // True-scale 24' Pit
+      const pitLen = 8 * PX_PER_YD, pitD = 3.2;
+      const bg = el('g', { transform: `translate(${PIT.x},${PIT.y}) rotate(${PIT.angleDeg})` });
+      bg.appendChild(el('rect', { x: -pitD / 2, y: -pitLen / 2, width: pitD, height: pitLen, rx: 0.9, fill: '#f97316', stroke: '#ffffff', 'stroke-width': 1.3 * sr }));
+      for (let s = -2; s <= 2; s++) bg.appendChild(el('circle', { cx: 0.2, cy: (s * pitLen) / 5.8, r: 0.52, fill: '#1c1917' }));
+      bg.appendChild(el('polygon', { points: `${pitD / 2 + 1},-1.9 ${pitD / 2 + 3.6},0 ${pitD / 2 + 1},1.9`, fill: '#ffffff' }));
+      G['layer-blind'].appendChild(bg);
+      G['layer-blind'].appendChild(el('text', {
+        x: PIT.x - 13 * sr, y: PIT.y + 4 * sr, 'text-anchor': 'end', fill: '#ffedd5',
+        'font-size': 12.5 * sr, 'font-weight': '700', 'paint-order': 'stroke', stroke: '#7c2d12', 'stroke-width': 3.5 * sr
+      }, "24' PIT"));
+
+      // Compass & Scale Bar
+      const cxN = vb.x + 28 * sr, cyN = vb.y + 30 * sr;
+      G['layer-hud'].appendChild(el('circle', { cx: cxN, cy: cyN, r: 19 * sr, fill: '#0f172a', 'fill-opacity': '0.78', stroke: '#94a3b8', 'stroke-width': 1 * sr }));
+      G['layer-hud'].appendChild(el('polygon', { points: `${cxN},${cyN - 14 * sr} ${cxN - 4.2 * sr},${cyN - 3 * sr} ${cxN + 4.2 * sr},${cyN - 3 * sr}`, fill: '#ef4444' }));
+      G['layer-hud'].appendChild(el('polygon', { points: `${cxN},${cyN + 12 * sr} ${cxN - 3.2 * sr},${cyN + 2 * sr} ${cxN + 3.2 * sr},${cyN + 2 * sr}`, fill: '#cbd5e1' }));
+      G['layer-hud'].appendChild(el('text', { x: cxN, y: cyN + 3.5 * sr, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 12 * sr, 'font-weight': '700' }, 'N'));
+
+      const barYds = state.viewMode === 'spread' ? 25 : state.viewMode === 'box' ? 50 : 100;
+      const barPx = barYds * PX_PER_YD;
+      const sbX = vb.x + vb.w - barPx - 16 * sr, sbY = vb.y + vb.h - 16 * sr;
+      G['layer-hud'].appendChild(el('rect', { x: sbX - 8 * sr, y: sbY - 19 * sr, width: barPx + 16 * sr, height: 26 * sr, rx: 4 * sr, fill: '#0f172a', 'fill-opacity': '0.78' }));
+      G['layer-hud'].appendChild(el('path', { d: `M ${sbX} ${sbY - 4 * sr} L ${sbX} ${sbY} L ${sbX + barPx} ${sbY} L ${sbX + barPx} ${sbY - 4 * sr}`, fill: 'none', stroke: '#f8fafc', 'stroke-width': 2 * sr }));
+      G['layer-hud'].appendChild(el('text', { x: sbX + barPx / 2, y: sbY - 5 * sr, 'text-anchor': 'middle', fill: '#f8fafc', 'font-size': 12 * sr, 'font-weight': '600' }, `${barYds} yds`));
+    }
+
+    function renderSpreads() {
+      const sc = getSc();
+      const decoys = getActiveDecoys();
+      renderChips();
+      document.getElementById('wind-tag').textContent = `WIND: ${sc.windLabel}`;
+      document.getElementById('sp-count').textContent = state.customDecoys[sc.id] ? `${decoys.length} Custom Placed` : sc.count;
+      document.getElementById('sp-hole').textContent = sc.hole;
+      document.getElementById('sp-pit').textContent = sc.pit;
+      document.getElementById('sp-motion').textContent = sc.motion;
+      document.getElementById('det-kicker').textContent = sc.kicker;
+      document.getElementById('det-title').textContent = sc.title;
+      document.getElementById('det-summary').textContent = sc.summary;
+      document.getElementById('det-sun').textContent = sc.sun;
+      const ul = document.getElementById('det-bullets');
+      ul.innerHTML = '';
+      sc.bullets.forEach(b => {
+        const li = document.createElement('li');
+        li.textContent = b;
+        ul.appendChild(li);
+      });
+      drawMap();
+    }
+
+    // Pointer Events for Interactive Drag & Drop + Place + Erase
+    svgEl.addEventListener('pointerdown', (e) => {
+      if (!state.editMode) return;
+      const decoyNode = e.target.closest('.decoy-node');
+      const pt = clientToSvg(e.clientX, e.clientY);
+
+      if (state.brush === 'erase') {
+        if (decoyNode) {
+          const list = ensureEditableDecoys();
+          const idx = Number(decoyNode.getAttribute('data-idx'));
+          list.splice(idx, 1);
+          renderSpreads();
+          document.getElementById('drag-readout').textContent = `Removed decoy (${list.length} placed)`;
+        }
+        return;
+      }
+
+      if (decoyNode) {
+        ensureEditableDecoys();
+        state.draggingIdx = Number(decoyNode.getAttribute('data-idx'));
+        svgEl.setPointerCapture(e.pointerId);
+        document.getElementById('drag-readout').textContent = `Moving decoy · ${yardsFromPit(pt.x, pt.y)} yds from 24' Pit`;
+        return;
+      }
+
+      if (state.brush !== 'move') {
+        const list = ensureEditableDecoys();
+        list.push({ x: pt.x, y: pt.y, type: state.brush, jitter: (Math.random() - 0.5) * 20 });
+        renderSpreads();
+        document.getElementById('drag-readout').textContent = `Placed ${state.brush} @ ${yardsFromPit(pt.x, pt.y)} yds (${list.length} total)`;
+      }
+    });
+
+    svgEl.addEventListener('pointermove', (e) => {
+      if (!state.editMode || state.draggingIdx < 0) return;
+      const list = state.customDecoys[state.scenarioId];
+      if (!list || !list[state.draggingIdx]) return;
+      const pt = clientToSvg(e.clientX, e.clientY);
+      list[state.draggingIdx].x = pt.x;
+      list[state.draggingIdx].y = pt.y;
+      document.getElementById('drag-readout').textContent = `Moving decoy · ${yardsFromPit(pt.x, pt.y)} yds from 24' Pit`;
+      drawMap();
+    });
+
+    svgEl.addEventListener('pointerup', (e) => {
+      if (state.draggingIdx >= 0) {
+        state.draggingIdx = -1;
+        try { svgEl.releasePointerCapture(e.pointerId); } catch {}
+        renderSpreads();
+      }
+    });
+
+    // Wind Matcher
+    function degToCompass(deg) {
+      const dirs = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+      return dirs[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+    }
+
+    function matchWindToScenario(fromDeg, speedMph = 12, specks = false) {
+      if (specks) return { id: 'specks', reason: 'Specks working in the bottomlands: separate 16–20 geese upwind along the NW edge with a 20-yd buffer above your duck J-hook, and kill all spinning wings.' };
+      if (speedMph !== null && speedMph < 5) return { id: 'calm', reason: `Light/calm wind (${speedMph} mph): scale down to 13 realistic mallards, leave wide glassy open water, and run jerk cord ONLY (zero spinners).` };
+      const d = ((fromDeg % 360) + 360) % 360;
+      if (d >= 305 || d < 35) return { id: 'nw', reason: `Wind from ${degToCompass(d)} (${d}°) quarters off the north end of your 24' pit—run the Field J-Hook with a 75-yd SE tail pulling off the east timber.` };
+      if (d >= 35 && d < 105) return { id: 'ene', reason: `Wind from ${degToCompass(d)} (${d}°) blows toward the pit face—build a heavy E/NE blocker wall and shoot the South-Flank crossing hole.` };
+      if (d >= 105 && d < 155) return { id: 'ese', reason: `Wind from ${degToCompass(d)} (${d}°) blows SE into the pit—pack the E/SE blocker wall and shoot the North-Flank crossing hole.` };
+      if (d >= 155 && d < 245) return { id: 'sw', reason: `Wind from ${degToCompass(d)} (${d}°) quarters off the south end of the pit—run the Reverse-J with an 80-yd NE tail and kill hole ENE.` };
+      return { id: 'w', reason: `Wind from ${degToCompass(d)} (${d}°) sits dead at the back of your 24' pit—run the textbook Horseshoe / U-Spread straight ESE out front.` };
+    }
+
+    function applyWindMatch(fromDeg, speedMph = 12, specks = false) {
+      const match = matchWindToScenario(fromDeg, speedMph, specks);
+      state.recScenarioId = match.id;
+      const sc = getSc(match.id);
+      document.getElementById('rec-title').textContent = sc.title;
+      document.getElementById('rec-reason').textContent = match.reason;
+    }
+
+    // Live Birdeye Weather (Open-Meteo HTTPS)
+    function triggerWeatherFetch() {
+      document.getElementById('wx-status').textContent = 'Checking Birdeye wind…';
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=35.3858&longitude=-90.6459&current=temperature_2m,wind_speed_10m,wind_direction_10m,wind_gusts_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America%2FChicago')
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(data => {
+          const cur = data && data.current;
+          if (!cur) throw new Error('No data');
+          const temp = Math.round(cur.temperature_2m);
+          const wspd = Math.round(cur.wind_speed_10m);
+          const wdir = Math.round(cur.wind_direction_10m);
+          const gust = cur.wind_gusts_10m ? Math.round(cur.wind_gusts_10m) : null;
+          const card = degToCompass(wdir);
+          document.getElementById('wx-status').textContent = `${temp}°F · ${card} ${wspd} mph${gust ? ' (G' + gust + ')' : ''}`;
+          document.getElementById('wx-detail').textContent = `Birdeye, AR live · Wind from ${wdir}° (${card})`;
+          document.getElementById('btn-live-top').textContent = `${temp}° ${card}`;
+          document.getElementById('log-wind').value = `${card} ${wspd} mph · ${temp}°F`;
+          applyWindMatch(wdir, wspd, false);
+        })
+        .catch(() => {
+          document.getElementById('wx-status').textContent = 'Offline / manual mode';
+          document.getElementById('btn-live-top').textContent = 'Offline';
+        });
+    }
+
+    // iOS Safari & Android Chrome Compass Support
+    function handleOrientation(e) {
+      let heading = null;
+      if (typeof e.webkitCompassHeading === 'number') {
+        heading = Math.round(e.webkitCompassHeading) % 360;
+      } else if (typeof e.alpha === 'number') {
+        heading = Math.round((360 - e.alpha) % 360);
+      }
+      if (heading !== null && !Number.isNaN(heading)) {
+        state.compassDeg = heading;
+        document.getElementById('compass-readout').textContent = `${heading}° ${degToCompass(heading)}`;
+      }
+    }
+
+    async function enableAndUseCompass() {
+      if (!state.compassActive) {
+        if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          try {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res !== 'granted') {
+              showToast('Compass permission denied');
+              return;
+            }
+          } catch {
+            showToast('Compass unavailable on this device');
+            return;
+          }
+        }
+        window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+        window.addEventListener('deviceorientation', handleOrientation, true);
+        state.compassActive = true;
+        document.getElementById('compass-readout').textContent = 'Calibrating… point into wind';
+        showToast('Compass active — point phone into wind and tap again');
+        return;
+      }
+      if (state.compassDeg === null) {
+        showToast('Move phone in a figure-8 to calibrate compass');
+        return;
+      }
+      document.querySelectorAll('.dir-btn').forEach(x => x.classList.remove('active'));
+      applyWindMatch(state.compassDeg, 12, false);
+      showToast(`Matched wind from ${state.compassDeg}° ${degToCompass(state.compassDeg)}`);
+    }
+
+    // Share Spread Link (Native iPhone/Android Share Sheet + Clipboard Fallback)
+    async function shareCurrentSpread() {
+      const url = buildShareUrl();
+      const sc = getSc();
+      const isCustom = Boolean(state.customDecoys[state.scenarioId]);
+      const title = isCustom ? `Custom ${sc.short} Spread — Birdeye 24' Pit` : `${sc.title} — Birdeye 24' Pit`;
+      const text = `Check out this decoy spread for the Birdeye 24' Pit (${sc.windLabel}):`;
+      try {
+        window.history.replaceState(null, '', url);
+      } catch {}
+      if (navigator.share) {
+        try {
+          await navigator.share({ title, text, url });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast('Spread link copied! Paste in text/iMessage');
+      } catch {
+        prompt('Copy & text this spread link:', url);
+      }
+    }
+
+    // Tabs
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    }
+
+    // Decoy Bag Persistence
+    const BAG_ITEMS = [
+      { key: 'mallards', name: 'Mallard Floaters', sub: 'Standard drakes & hens', def: 36 },
+      { key: 'pintails', name: 'Pintails / Wigeon / Gadwall', sub: 'High-vis white drakes for tails', def: 12 },
+      { key: 'sleepers', name: 'Feeders & Sleepers', sub: 'Upwind calm-edge confidence', def: 12 },
+      { key: 'specks', name: 'Specklebelly Geese', sub: 'Upwind NW family group', def: 18 },
+      { key: 'jerks', name: 'Jerk Rigs / Pulsators', sub: 'Calm-water motion (essential)', def: 2 },
+      { key: 'spinners', name: 'Spinning-Wing Decoys', sub: 'Off on calm/sunny/speck days', def: 2 }
+    ];
+    function loadBag() {
+      try {
+        const saved = JSON.parse(localStorage.getItem('birdeye_bag') || '{}');
+        const out = {};
+        BAG_ITEMS.forEach(it => { out[it.key] = typeof saved[it.key] === 'number' ? saved[it.key] : it.def; });
+        return out;
+      } catch {
+        const out = {};
+        BAG_ITEMS.forEach(it => { out[it.key] = it.def; });
+        return out;
+      }
+    }
+    let bagState = loadBag();
+    function renderBag() {
+      const wrap = document.getElementById('bag-list');
+      wrap.innerHTML = '';
+      let total = 0;
+      BAG_ITEMS.forEach(it => {
+        const val = bagState[it.key] || 0;
+        if (it.key !== 'jerks' && it.key !== 'spinners') total += val;
+        const row = document.createElement('div');
+        row.className = 'bag-row';
+        row.innerHTML = `
+          <div><div class="bag-name">${it.name}</div><div class="bag-sub">${it.sub}</div></div>
+          <div class="stepper">
+            <button type="button" class="step-btn" data-k="${it.key}" data-d="-1">−</button>
+            <span class="step-val">${val}</span>
+            <button type="button" class="step-btn" data-k="${it.key}" data-d="1">+</button>
+          </div>`;
+        wrap.appendChild(row);
+      });
+      document.getElementById('bag-total').textContent = `${total} Decoys`;
+      wrap.querySelectorAll('.step-btn').forEach(b => {
+        b.addEventListener('click', () => {
+          const k = b.dataset.k;
+          const step = (k === 'jerks' || k === 'spinners') ? 1 : 2;
+          bagState[k] = Math.max(0, (bagState[k] || 0) + Number(b.dataset.d) * step);
+          localStorage.setItem('birdeye_bag', JSON.stringify(bagState));
+          renderBag();
+        });
+      });
+    }
+
+    // Hunt Log Persistence
+    function loadLogs() {
+      try { return JSON.parse(localStorage.getItem('birdeye_logs') || '[]'); } catch { return []; }
+    }
+    function renderLogs() {
+      const logs = loadLogs();
+      const wrap = document.getElementById('log-entries');
+      wrap.innerHTML = '';
+      if (!logs.length) {
+        wrap.innerHTML = '<p style="font-size:12px;color:var(--muted);margin:10px 0 0;">No hunts logged yet. Entries stay saved locally on your phone.</p>';
+        return;
+      }
+      logs.forEach((lg, idx) => {
+        const div = document.createElement('div');
+        div.className = 'log-item';
+        div.innerHTML = `
+          <div class="log-head"><span>${lg.date} · ${lg.wind || 'Wind N/A'}</span><button type="button" class="log-del" data-i="${idx}">Delete</button></div>
+          <div style="color:var(--accent);font-weight:700;margin-bottom:2px;">${lg.spread}${lg.birds ? ' · ' + lg.birds : ''}</div>
+          <div style="color:var(--muted);">${lg.notes || ''}</div>`;
+        wrap.appendChild(div);
+      });
+      wrap.querySelectorAll('.log-del').forEach(b => {
+        b.addEventListener('click', () => {
+          const arr = loadLogs();
+          arr.splice(Number(b.dataset.i), 1);
+          localStorage.setItem('birdeye_logs', JSON.stringify(arr));
+          renderLogs();
+        });
+      });
+    }
+
+    // Event Wiring
+    document.querySelectorAll('.nav-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.querySelectorAll('.seg-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.viewMode = b.dataset.view;
+        document.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('active', x === b));
+        drawMap();
+      });
+    });
+    document.querySelectorAll('.layer-chip[data-layer]').forEach(b => {
+      b.addEventListener('click', () => {
+        const k = b.dataset.layer;
+        state.layers[k] = !state.layers[k];
+        b.classList.toggle('active', state.layers[k]);
+        drawMap();
+      });
+    });
+
+    document.getElementById('btn-edit-mode').addEventListener('click', () => {
+      state.editMode = !state.editMode;
+      document.getElementById('btn-edit-mode').classList.toggle('active', state.editMode);
+      document.getElementById('edit-bar').classList.toggle('show', state.editMode);
+      drawMap();
+    });
+
+    document.querySelectorAll('.brush-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        state.brush = b.dataset.brush;
+        document.querySelectorAll('.brush-btn').forEach(x => {
+          x.classList.remove('active', 'danger-active');
+          if (x === b) x.classList.add(state.brush === 'erase' ? 'danger-active' : 'active');
+        });
+      });
+    });
+
+    document.getElementById('btn-reset-spread').addEventListener('click', () => {
+      delete state.customDecoys[state.scenarioId];
+      document.getElementById('shared-banner').classList.remove('show');
+      document.getElementById('drag-readout').textContent = 'Reset to default preset spread';
+      renderSpreads();
+    });
+    document.getElementById('btn-clear-shared').addEventListener('click', () => {
+      delete state.customDecoys[state.scenarioId];
+      document.getElementById('shared-banner').classList.remove('show');
+      try { window.history.replaceState(null, '', window.location.href.split('#')[0]); } catch {}
+      renderSpreads();
+    });
+
+    document.getElementById('btn-share').addEventListener('click', shareCurrentSpread);
+    document.getElementById('btn-night').addEventListener('click', () => {
+      state.night = !state.night;
+      document.body.classList.toggle('night', state.night);
+      document.getElementById('btn-night').classList.toggle('active', state.night);
+      document.getElementById('meta-theme').setAttribute('content', state.night ? '#090202' : '#0b110e');
+    });
+    document.getElementById('btn-live-top').addEventListener('click', () => {
+      switchTab('wind');
+      triggerWeatherFetch();
+    });
+    document.getElementById('btn-fetch-wx').addEventListener('click', triggerWeatherFetch);
+
+    document.querySelectorAll('.dir-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('.dir-btn').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        applyWindMatch(Number(b.dataset.deg), 12, false);
+      });
+    });
+    document.getElementById('btn-calm-pick').addEventListener('click', () => {
+      document.querySelectorAll('.dir-btn').forEach(x => x.classList.remove('active'));
+      applyWindMatch(0, 2, false);
+    });
+    document.getElementById('btn-speck-pick').addEventListener('click', () => {
+      document.querySelectorAll('.dir-btn').forEach(x => x.classList.remove('active'));
+      applyWindMatch(330, 12, true);
+    });
+    document.getElementById('btn-lock-compass').addEventListener('click', enableAndUseCompass);
+    document.getElementById('btn-open-rec').addEventListener('click', () => {
+      state.scenarioId = state.recScenarioId;
+      renderSpreads();
+      switchTab('spreads');
+    });
+
+    const logSel = document.getElementById('log-spread');
+    SCENARIOS.forEach(sc => {
+      const opt = document.createElement('option');
+      opt.value = sc.short;
+      opt.textContent = `${sc.short} — ${sc.title}`;
+      logSel.appendChild(opt);
+    });
+    document.getElementById('btn-save-log').addEventListener('click', () => {
+      const entry = {
+        date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        wind: document.getElementById('log-wind').value.trim(),
+        birds: document.getElementById('log-birds').value.trim(),
+        spread: logSel.value,
+        notes: document.getElementById('log-notes').value.trim()
+      };
+      const arr = loadLogs();
+      arr.unshift(entry);
+      localStorage.setItem('birdeye_logs', JSON.stringify(arr.slice(0, 50)));
+      document.getElementById('log-birds').value = '';
+      document.getElementById('log-notes').value = '';
+      renderLogs();
+      showToast('Hunt entry saved!');
+    });
+
+    // Boot
+    loadFromHash();
+    renderSpreads();
+    applyWindMatch(330, 12, false);
+    renderBag();
+    renderLogs();
+  </script>
+</body>
+</html>

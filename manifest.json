@@ -1,0 +1,25 @@
+{
+  "name": "Birdeye 24' Pit Decoy Planner",
+  "short_name": "Birdeye Pit",
+  "description": "Interactive waterfowl decoy spread planner for the Birdeye, AR 24' Pit (OnX 168.4 yd calibrated, works offline).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b110e",
+  "theme_color": "#0b110e",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
