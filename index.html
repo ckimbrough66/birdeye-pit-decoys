@@ -618,7 +618,7 @@
     <header class="topbar">
       <div class="brand">
         <h1>Birdeye 24' Pit</h1>
-        <p id="top-sub">168.4 yd OnX Lock · St. Francis Basin</p>
+        <p id="top-sub">Birdeye, AR · St. Francis Basin</p>
       </div>
       <div class="top-actions">
         <button id="btn-share" type="button" class="pill-btn share-btn">Share</button>
@@ -730,7 +730,6 @@
                 <polygon points="760,290 760,520 698,520" fill="#4e443f" />
               </g>
 
-              <g id="layer-ruler"></g>
               <g id="layer-ranges"></g>
               <g id="layer-kill-oval"></g>
               <g id="layer-wind"></g>
@@ -744,7 +743,6 @@
 
           <div class="layer-strip">
             <button id="btn-edit-mode" type="button" class="layer-chip edit-toggle">Edit / Drag</button>
-            <button data-layer="ruler" type="button" class="layer-chip active">168 yd Line</button>
             <button data-layer="ranges" type="button" class="layer-chip active">20/30/40y</button>
             <button data-layer="flights" type="button" class="layer-chip active">Flights</button>
             <button data-layer="wind" type="button" class="layer-chip active">Wind &amp; Sun</button>
@@ -1235,7 +1233,7 @@
       compassDeg: null,
       compassActive: false,
       recScenarioId: 'nw',
-      layers: { ruler: true, ranges: true, flights: true, wind: true }
+      layers: { ranges: true, flights: true, wind: true }
     };
 
     const ns = 'http://www.w3.org/2000/svg';
@@ -1350,28 +1348,9 @@
       svgEl.classList.toggle('editing', state.editMode);
       const sr = vb.w / 760;
 
-      const ids = ['layer-ruler','layer-ranges','layer-kill-oval','layer-wind','layer-flights','layer-decoys','layer-blind','layer-top-labels','layer-hud'];
+      const ids = ['layer-ranges','layer-kill-oval','layer-wind','layer-flights','layer-decoys','layer-blind','layer-top-labels','layer-hud'];
       const G = {};
       ids.forEach(id => { G[id] = document.getElementById(id); G[id].innerHTML = ''; });
-
-      if (state.layers.ruler) {
-        G['layer-ruler'].appendChild(el('line', {
-          x1: PIT.x, y1: PIT.y, x2: TIMBER_POINT.x, y2: TIMBER_POINT.y,
-          stroke: '#ef4444', 'stroke-width': 2 * sr, 'stroke-opacity': '0.82',
-          'stroke-dasharray': `${6 * sr} ${4 * sr}`
-        }));
-        G['layer-ruler'].appendChild(el('circle', {
-          cx: TIMBER_POINT.x, cy: TIMBER_POINT.y, r: 4 * sr,
-          fill: '#ef4444', stroke: '#ffffff', 'stroke-width': 1.2 * sr
-        }));
-        if (state.viewMode !== 'spread') {
-          G['layer-ruler'].appendChild(el('text', {
-            x: 528, y: 274, 'text-anchor': 'middle', fill: '#fecaca',
-            'font-size': 12.5 * sr, 'font-weight': '700',
-            'paint-order': 'stroke', stroke: '#450a0a', 'stroke-width': 3.2 * sr
-          }, '168.4 yd'));
-        }
-      }
 
       if (state.layers.ranges) {
         const bx = PIT.x, by = PIT.y;
